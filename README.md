@@ -4,8 +4,8 @@
 
 A native Mac simulator for the classic BMW CIC Professional menu. Start with a clean eight-item menu. Add your own extensions from a local folder or GitHub when you are ready to test.
 
-**Development preview · v0.1.0-rc.1**
-[Download for Apple silicon](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/tag/v0.1.0-rc.1) · [Install from Terminal](docs/INSTALL.md#terminal) · [Create a test app](docs/PLUGINS.md)
+**Development preview · v0.1.0-rc.2**
+[Download for Apple silicon](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/tag/v0.1.0-rc.2) · [Install from Terminal](docs/INSTALL.md#terminal) · [Create a test app](docs/PLUGINS.md)
 
 ![Chavder CIC simulation of the main menu](assets/Screenshots/home.png)
 

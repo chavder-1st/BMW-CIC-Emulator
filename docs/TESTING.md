@@ -17,7 +17,7 @@ The last test measures elapsed time around a model update and a synchronous AppK
 
 ## Local observations
 
-Apple silicon, macOS 27.2.1, Swift 6.4.2 in Swift 5 mode, SDK 27.2. All four test suites passed in both configurations. The native review passed. A representative 300-update sample took 1.240 s including loop overhead. Median update time was 4.12 ms and the 95th percentile was 4.55 ms. Resident memory was 171.11 MiB at the start and 171.14 MiB at the end. A short sample cannot rule out memory leaks.
+Apple silicon, macOS 27.2.1, Swift 6.4.2 in Swift 5 mode, SDK 27.2. All four test suites passed in both configurations. The native review passed. A representative 300-update sample took 1.239 s including loop overhead. Median update time was 4.10 ms and the 95th percentile was 4.65 ms. Resident memory was 172.31 MiB at the start and 172.36 MiB at the end. A short sample cannot rule out memory leaks.
 
 Two builds from separate directories on this toolchain produced byte-identical executables, signed executables and icons. Rebuilds on a different SDK may vary. DMG metadata varies. Always verify against the checksum file for the corresponding image.
 

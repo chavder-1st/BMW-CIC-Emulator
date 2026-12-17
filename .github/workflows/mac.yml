@@ -4,7 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
-    tags: [v0.1.0-rc.1]
+    tags: [v0.1.0-rc.2]
 
 permissions:
   contents: read
@@ -25,7 +25,7 @@ jobs:
     if: >-
       github.event_name == 'push' &&
       github.repository == 'chavder-1st/BMW-CIC-Emulator' &&
-      github.ref == 'refs/tags/v0.1.0-rc.1' &&
+      github.ref == 'refs/tags/v0.1.0-rc.2' &&
       github.event.deleted == false
     runs-on: macos-15
     timeout-minutes: 15

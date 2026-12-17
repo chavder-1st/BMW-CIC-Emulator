@@ -51,10 +51,10 @@ extension Board {
         let cols = min(cells.count, 3)
         guard cols > 0 else { return }
         let rows = (cells.count + cols - 1) / cols
-        let w = (display.width - 32) / Double(cols)
+        let w = (Double(display.width) - 32) / Double(cols)
         let h = 288 / Double(rows)
         for (i, field) in cells.enumerated() {
-            let x = display.minX + 16 + Double(i % cols) * w
+            let x = Double(display.minX) + 16 + Double(i % cols) * w
             let y = 180 + Double(i / cols) * h
             let r = area(x + 3, y + 3, w - 6, h - 6)
             box(r, ink(0x101821, 0.81), 6, border: ink(0x405063))

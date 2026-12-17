@@ -2,7 +2,7 @@
 
 A desktop simulator preview with a clean main menu and optional JSON extensions. This is a release candidate for evaluation. No vehicle firmware, phone projection or preinstalled test applications are included.
 
-1. Download **Chavder-CIC-macOS-arm64.dmg** and **SHA256SUMS**. See the [installation guide](https://github.com/chavder-1st/BMW-CIC-Emulator/blob/v0.1.0-rc.1/docs/INSTALL.md) for verification and the Terminal installer.
+1. Download **Chavder-CIC-macOS-arm64.dmg** and **SHA256SUMS**. See the [installation guide](https://github.com/chavder-1st/BMW-CIC-Emulator/blob/v0.1.0-rc.2/docs/INSTALL.md) for verification and the Terminal installer.
 2. Open the app. Use the arrow keys and Return, or scroll and click.
 3. Press **O** to add an extension. Press **Tab** to show the developer panel.
 

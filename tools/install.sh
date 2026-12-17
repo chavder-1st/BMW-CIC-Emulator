@@ -3,7 +3,7 @@
 set -eu
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 export LC_ALL=C
-tag=v0.1.0-rc.1
+tag=v0.1.0-rc.2
 base="https://github.com/chavder-1st/BMW-CIC-Emulator/releases/download/$tag"
 asset="Chavder-CIC-macOS-arm64.dmg"
 app="Chavder CIC.app"
@@ -60,7 +60,7 @@ bundle="$mountpoint/$app"
 plist="$bundle/Contents/Info.plist"
 [ "$(plutil -extract CFBundleIdentifier raw "$plist")" = studio.chavder.cic ] || install_error "Unexpected bundle ID."
 [ "$(plutil -extract CFBundleShortVersionString raw "$plist")" = 0.1.0 ] && \
-[ "$(plutil -extract CFBundleVersion raw "$plist")" = 1 ] || install_error "Unexpected build version."
+[ "$(plutil -extract CFBundleVersion raw "$plist")" = 2 ] || install_error "Unexpected build version."
 binary=$(plutil -extract CFBundleExecutable raw "$plist")
 case "$binary" in ''|*/*|.|..) install_error "Invalid executable name." ;; esac
 case "$(file -b "$bundle/Contents/MacOS/$binary")" in

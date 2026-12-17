@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-rc.2
+
+- Made display geometry explicit across Swift toolchains after a type inference error on the macOS 15 builder.
+- Updated the package and installer to build 2. The first candidate has no downloadable disk image.
+
 ## 0.1.0-rc.1
 
 - Added the native Apple silicon host with startup, eight-item menu, nested media and version views.

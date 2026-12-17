@@ -71,7 +71,7 @@ extension Board {
         label(
             t("↑ ↓   Rotate      ↵   Push      Esc   Back"), area(704, 790, 410, 34), 13, faint,
             .regular, .right)
-        label("v0.1.0-rc.1   ·   macOS", area(1148, 790, 208, 34), 13, muted, .medium, .right)
+        label("v0.1.0-rc.2   ·   macOS", area(1148, 790, 208, 34), 13, muted, .medium, .right)
     }
 
     private func controller() {

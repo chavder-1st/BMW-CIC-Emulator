@@ -17,8 +17,8 @@ final class Board: NSView {
     var origin: P { P(x: bounds.midX - scale * workingArea.midX, y: bounds.midY - scale * workingArea.midY) }
     var fans: [Screen: NSImage] = [:]
     func fitWindow() {
-        let w = studioMode ? 1380.0 : (model.preferences.compact ? 1000 : 1280)
-        let h = studioMode ? 830.0 : (model.preferences.compact ? 600 : 480)
+        let w: CGFloat = studioMode ? 1380.0 : (model.preferences.compact ? 1000 : 1280)
+        let h: CGFloat = studioMode ? 830.0 : (model.preferences.compact ? 600 : 480)
         guard let window else { return }
         window.title =
             "Chavder CIC   ·   Simulation    |    " + (studioMode ? "⇥   CIC" : ("⇥   " + t("Developer panel")))

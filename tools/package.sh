@@ -15,7 +15,7 @@ package_error() {
 [ -d "$app" ] && [ ! -L "$app" ] || package_error "Build the app first."
 [ "$(plutil -extract CFBundleIdentifier raw "$plist")" = studio.chavder.cic ] || package_error "Unexpected bundle ID."
 [ "$(plutil -extract CFBundleShortVersionString raw "$plist")" = 0.1.0 ] && \
-[ "$(plutil -extract CFBundleVersion raw "$plist")" = 1 ] || package_error "Unexpected build version."
+[ "$(plutil -extract CFBundleVersion raw "$plist")" = 2 ] || package_error "Unexpected build version."
 [ -z "$(find "$app" -type l -print)" ] || package_error "Unexpected link inside the app."
 binary=$(plutil -extract CFBundleExecutable raw "$plist")
 case "$binary" in ''|*/*|.|..) package_error "Invalid executable name." ;; esac
