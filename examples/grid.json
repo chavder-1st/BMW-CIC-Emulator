@@ -1,0 +1,19 @@
+{
+  "schema": "chavder.app/1",
+  "id": "chavder.grid",
+  "title": "Signal Grid",
+  "titleDE": "Signalraster",
+  "pages": [
+    [
+      { "source": "boost",        "label": "Boost (gauge)", "labelDE": "Ladedruck rel." },
+      { "source": "rpm",          "label": "Engine speed", "labelDE": "Drehzahl" },
+      { "source": "speed",        "label": "Speed",        "labelDE": "Tempo" },
+      { "source": "oil",          "label": "Engine oil",   "labelDE": "Motoröl" },
+      { "source": "coolant",      "label": "Coolant",      "labelDE": "Kühlmittel" },
+      { "source": "transmission", "label": "Gearbox oil",  "labelDE": "Getriebeöl" },
+      { "source": "rail",         "label": "Rail pressure", "labelDE": "Raildruck" },
+      { "source": "intake",       "label": "Intake air",   "labelDE": "Ansaugluft" },
+      { "source": "torque",       "label": "Torque",       "labelDE": "Drehmoment" }
+    ]
+  ]
+}

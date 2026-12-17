@@ -1,0 +1,32 @@
+name: Project labels
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/labels.yml]
+permissions:
+  issues: write
+jobs:
+  labels:
+    if: github.repository == 'chavder-1st/BMW-CIC-Emulator' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Add missing development labels
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          labels=$(gh label list --repo "$GITHUB_REPOSITORY" --limit 100 --json name --jq '.[].name')
+          while read -r name color description; do
+            if ! grep -Fxq "$name" <<< "$labels"; then
+              gh label create "$name" --repo "$GITHUB_REPOSITORY" --color "$color" --description "$description"
+            fi
+          done <<'LABELS'
+          emulator 164F78 Desktop host and event routing
+          ui E69048 Display, layout and controller
+          vehicle-data 237C6A Simulated signals and scenarios
+          testing 7F67AD Automated and manual verification
+          compatibility 8F5314 Platform and version support
+          performance 006D77 CPU, memory and latency
+          research 496686 Technical feasibility
+          blocked AA3348 Waiting for a dependency or owner decision
+          LABELS

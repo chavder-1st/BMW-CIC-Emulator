@@ -1,0 +1,49 @@
+name: macOS
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: [v0.1.0-rc.1]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event.repository.private == false
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: make check
+
+  prerelease:
+    needs: check
+    if: >-
+      github.event_name == 'push' &&
+      github.repository == 'chavder-1st/BMW-CIC-Emulator' &&
+      github.ref == 'refs/tags/v0.1.0-rc.1' &&
+      github.event.deleted == false
+    runs-on: macos-15
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Package and verify the arm64 disk image
+        run: |
+          make package
+          (cd dist && shasum -a 256 -c SHA256SUMS)
+      - name: Publish the release candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            dist/Chavder-CIC-macOS-arm64.dmg dist/SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --latest=false \
+            --title "Chavder CIC $GITHUB_REF_NAME" --notes-file docs/RELEASE.md

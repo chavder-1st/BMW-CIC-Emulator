@@ -1,0 +1,23 @@
+{
+  "schema": "chavder.app/1",
+  "id": "chavder.probe",
+  "title": "Event Probe",
+  "titleDE": "Ereignistest",
+  "pages": [
+    [
+      { "source": "@page",    "label": "Page",        "labelDE": "Seite" },
+      { "source": "@last",    "label": "Last event",  "labelDE": "Ereignis" },
+      { "source": "@presses", "label": "Presses",     "labelDE": "Tastendrücke" }
+    ],
+    [
+      { "source": "oil",          "label": "Engine oil",  "labelDE": "Motoröl" },
+      { "source": "coolant",      "label": "Coolant",     "labelDE": "Kühlmittel" },
+      { "source": "transmission", "label": "Gearbox oil", "labelDE": "Getriebeöl" }
+    ],
+    [
+      { "source": "phone",  "label": "Phone",  "labelDE": "Telefon" },
+      { "source": "engine", "label": "Engine", "labelDE": "Motor" },
+      { "source": "@ticks", "label": "Ticks",  "labelDE": "Takte" }
+    ]
+  ]
+}

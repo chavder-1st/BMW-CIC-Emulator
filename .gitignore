@@ -1,0 +1,17 @@
+.DS_Store
+.build/
+build/
+dist/
+*.app/
+*.dmg
+*.zip
+.env*
+*.pem
+*.p12
+*.key
+*.cer
+*.bin
+*.img
+*.dump
+*.log
+xcuserdata/
