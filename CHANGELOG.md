@@ -2,6 +2,7 @@
 
 ## Unreleased · CIC High
 
+- Connect can start a local IDEmu installation, wait for the service and identify missing CIC packages before guest setup.
 - Added a C++17 IDEmu client with an Objective-C++ Mac window, a local controller test and guest RGB display.
 - Added synthetic protocol checks and an optional SH-4 CPU and memory test for an external CIC machine.
 - Kept the 0.1 simulator available through `Makefile.preview`.

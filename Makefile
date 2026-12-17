@@ -2,8 +2,8 @@ SHELL := /bin/sh
 CXX := xcrun clang++
 FLAGS := -std=c++17 -mmacosx-version-min=13.0 -O2 -Wall -Wextra -Werror -Isrc/CIC
 CLIENT := src/CIC/Client.cpp src/CIC/Json.mm src/CIC/Loopback.cpp
-HEADERS := src/CIC/Client.hpp src/CIC/Loopback.hpp
-DESKTOP := src/CIC/Desktop.mm
+HEADERS := src/CIC/Client.hpp src/CIC/Loopback.hpp src/CIC/Service.hpp
+DESKTOP := src/CIC/Desktop.mm src/CIC/Service.mm
 LIBS := -lcurl -framework Foundation
 APP := dist/Chavder CIC Native.app
 .PHONY: app test check review run doctor smoke
@@ -27,12 +27,17 @@ build/client-tests: tests/CIC/ClientTests.mm $(CLIENT) $(HEADERS)
 	mkdir -p build
 	$(CXX) $(FLAGS) -fobjc-arc $< $(CLIENT) $(LIBS) -o $@
 
+build/service-tests: tests/CIC/ServiceTests.mm src/CIC/Service.mm $(CLIENT) $(HEADERS)
+	mkdir -p build
+	$(CXX) $(FLAGS) -fobjc-arc $< src/CIC/Service.mm $(CLIENT) $(LIBS) -o $@
+
 build/cic-smoke: tools/cic-smoke.cpp
 	mkdir -p build
 	$(CXX) $(FLAGS) $< -o $@
 
-test: build/client-tests build/cic-smoke
+test: build/client-tests build/cic-smoke build/service-tests
 	python3 -B tests/CIC/fixture.py build/client-tests
+	python3 -B tests/CIC/launch.py build/service-tests
 	./build/cic-smoke --self-test
 
 smoke: build/cic-smoke

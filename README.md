@@ -17,9 +17,10 @@ Open **Test controls** (**Tastentest**) to check buttons and the rotary dial loc
 
 ## Connect a guest
 
-1. Prepare a CIC High environment in a separate, trusted [IDEmu installation](https://github.com/herrbimmer/IDEmu/releases/tag/v0.2.0). Use your own authorized software packages. Keep IDEmu and all environment files outside this repository.
-2. Keep the IDEmu GUI service running on this Mac. The standard command from its installation directory is `python3 -m idemu gui --no-browser --port 8765`. Omit `--no-browser` to use its setup UI. The standalone `run` command does not start the HTTP service.
-3. Choose **Connect**. The app attaches to the running CIC. If IDEmu is idle, select a ready CIC and choose **Start CIC**. Another running platform blocks the connection. **Disconnect** leaves the guest running. Stop it in IDEmu.
+1. Use a separate, trusted [IDEmu installation](https://github.com/herrbimmer/IDEmu/releases/tag/v0.2.0) with its dependencies. The automatic launcher looks for the extracted project root at `~/Library/Application Support/Chavder CIC Native/IDEmu/`. The directory should contain `idemu/__main__.py`. Keep IDEmu and all environment files outside this repository.
+2. Choose **Connect**. The app first checks the local service. When the port is closed it starts the installation above, if present, with no browser window. Alternatively, start IDEmu separately with `python3 -m idemu gui --no-browser --port 8765` from its directory. The standalone `run` command does not start the HTTP service.
+3. A green service status confirms the local connection. If no guest is ready, select **Open IDEmu** to configure your own authorized CIC High packages and build the environment. Return to the app and choose **Check again**.
+4. The app attaches to a running CIC. If IDEmu is idle, select a ready CIC and choose **Start CIC**. Another running platform blocks the connection. **Disconnect** leaves the guest running. Quitting the host stops the service it started. Independently launched services stay running.
 
 | Action | Controls |
 | --- | --- |
@@ -33,7 +34,7 @@ Open **Test controls** (**Tastentest**) to check buttons and the rotary dial loc
 
 | Command | What it checks |
 | --- | --- |
-| `make check` | Synthetic CIC API tests, loader self-test, app build, signing and linked libraries |
+| `make check` | Synthetic CIC API tests, service startup and shutdown, loader self-test, app build, signing and linked libraries |
 | `make review` | German and English window layouts, input test, guest selection and synthetic RGB display. Requires a graphical login. |
 | `./build/CICNative --check` | Read-only check of the local IDEmu service. Zero ready environments is a valid result. |
 | `make smoke CIC_QEMU=/absolute/path/to/bin/qemu-system-sh4` | Execute a small SH-4 program on an external QEMU with the CIC machine model. Synthetic RAM only. |

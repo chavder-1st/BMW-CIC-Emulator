@@ -26,6 +26,10 @@ Catalog Client::catalog() const {
     return wire::catalog(json(request(port_, "/api/state")));
 }
 
+Packages Client::packages() const {
+    return wire::packages(json(request(port_, "/api/packages?kind=cic")));
+}
+
 void Client::post(const std::string& path, const std::string& body) const {
     wire::accepted(json(request(port_, path, body)));
 }

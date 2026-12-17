@@ -26,6 +26,12 @@ void testJSON() {
              R"({"envs":[{"kind":"cic","build":{"state":"ready"},"id":"../x"}],"running":null})"}) {
         rejects([&] { catalog(json); }, "accepted invalid catalog");
     }
+    auto swfl = packages(R"({"kind":"cic","items":[
+        {"id":"000003a6","version":"008_090_002","found":true},
+        {"id":"00000417","version":"008_090_002","found":false}]})");
+    expect(swfl.missing.size() == 1 && swfl.missing.front() == "00000417"
+           && swfl.version == "008_090_002", "wrong missing package");
+    rejects([] { packages(R"({"kind":"cic","items":[]})"); }, "accepted empty package report");
     accepted(R"({"ok":true})");
     for (const auto* json : {"{}", R"({"ok":false})", R"({"ok":1})"}) {
         rejects([&] { accepted(json); }, "accepted invalid acknowledgement");

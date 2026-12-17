@@ -1,5 +1,5 @@
 #import <AppKit/AppKit.h>
-#include "Client.hpp"
+#include "Service.hpp"
 #include <atomic>
 #include <memory>
 
@@ -127,7 +127,8 @@ static NSImage* imageOf(const cic::Frame& frame) {
     NSWindow* window;
     Panel* screen;
     NSTextField* state;
-    NSButton *primary, *secondary;
+    NSButton *primary, *secondary, *setup;
+    LocalService* service;
     NSPopUpButton* environments;
     NSMutableArray<NSButton*>* controls;
     dispatch_queue_t frames, inputs;
@@ -141,6 +142,7 @@ static NSImage* imageOf(const cic::Frame& frame) {
 
 @implementation Desktop
 - (void)applicationDidFinishLaunching:(NSNotification*)notification {
+    service = [LocalService new];
     frames = dispatch_queue_create("studio.chavder.cic.frames", DISPATCH_QUEUE_SERIAL);
     inputs = dispatch_queue_create("studio.chavder.cic.input", DISPATCH_QUEUE_SERIAL);
     [NSApp setAppearance:[NSAppearance appearanceNamed:NSAppearanceNameDarkAqua]];
@@ -178,6 +180,9 @@ static NSImage* imageOf(const cic::Frame& frame) {
     secondary = [Key buttonWithTitle:@"" target:self action:@selector(other:)];
     secondary.font = [NSFont systemFontOfSize:14 weight:NSFontWeightMedium];
     add(secondary);
+    setup = [Key buttonWithTitle:tr(@"IDEmu öffnen", @"Open IDEmu") target:self action:@selector(openSetup:)];
+    setup.font = secondary.font;
+    add(setup);
     environments = [[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:NO];
     add(environments);
     controls = [NSMutableArray new];
@@ -193,9 +198,9 @@ static NSImage* imageOf(const cic::Frame& frame) {
         add(key);
     }
     NSTextField* help = label(12,NSFontWeightRegular,0x93a3b5,
-        tr(@"↑ ↓ Drehen     ↵ Auswählen     ← → Kippen     Esc Zurück     M Menü",
-           @"↑ ↓ Rotate     ↵ Select     ← → Tilt     Esc Back     M Menu"));
-    help.frame = NSMakeRect(26,15,520,20);
+        tr(@"↑ ↓ Drehen    ↵ OK    ← → Kippen    Esc Zurück    M Menü",
+           @"↑ ↓ Rotate    ↵ OK    ← → Tilt    Esc Back    M Menu"));
+    help.frame = NSMakeRect(26,15,365,20);
     add(help);
     [self layoutControls];
     [self reset:NO];
@@ -254,6 +259,7 @@ static NSImage* imageOf(const cic::Frame& frame) {
     state.frame = NSMakeRect(212,s.height-43,s.width-240,24);
     primary.frame = NSMakeRect(s.width-187,10,166,40);
     secondary.frame = NSMakeRect(s.width-354,10,162,40);
+    setup.frame = NSMakeRect(s.width-521,10,162,40);
     environments.frame = NSMakeRect(s.width-480,s.height-48,220,34);
     const int order[] = {1,2,3,4,5,6,7, 11,9,10,12, 13,8,14};
     CGFloat unit = (s.width-74)/10.5, x = 22;
@@ -281,14 +287,25 @@ static NSImage* imageOf(const cic::Frame& frame) {
     [self enable:NO];
     screen.frameImage = nil;
     screen.ticks = 0;
-    screen.headline = failed ? tr(@"CIC nicht erreichbar", @"CIC unavailable") : tr(@"CIC verbinden", @"Connect to CIC");
-    screen.hint = tr(@"Starte IDEmu auf diesem Mac und bereite eine CIC-High-Umgebung vor. Wähle dann „Verbinden“.\nFür den Tastentest brauchst du keine Firmware.",
-                     @"Start IDEmu on this Mac and prepare a CIC High environment. Then select Connect.\nThe controller test works without firmware.");
+    screen.headline = failed ? tr(@"Verbindung unterbrochen", @"Connection interrupted") :
+        tr(@"CIC verbinden", @"Connect to CIC");
+    if (failed) {
+        screen.hint = tr(@"Prüfe, ob die CIC-Umgebung in IDEmu noch läuft. Verbinde dich anschließend erneut.",
+                         @"Check that your CIC environment is still running in IDEmu, then reconnect.");
+    } else if (service.installed) {
+        screen.hint = tr(@"„Verbinden“ startet bei Bedarf den lokalen IDEmu-Dienst und prüft, ob dein CIC startbereit ist.\nDer Tastentest funktioniert auch ohne BMW-Software.",
+                         @"Connect starts the local IDEmu service if needed and checks whether CIC is ready.\nYou can test the controls without BMW software.");
+    } else {
+        screen.hint = tr(@"Starte IDEmu auf diesem Mac und wähle „Verbinden“.\nDer Tastentest funktioniert auch ohne BMW-Software.",
+                         @"Start IDEmu on this Mac, then choose Connect.\nYou can test the controls without BMW software.");
+    }
     [screen setNeedsDisplay:YES];
-    state.stringValue = @"IDEmu    /    127.0.0.1:8765";
+    state.textColor = color(failed ? 0xffaa70 : 0xb7c7d7);
+    state.stringValue = failed ? tr(@"Verbindung verloren", @"Connection lost") : @"IDEmu    /    127.0.0.1:8765";
+    setup.hidden = YES;
     primary.toolTip = nil;
     primary.enabled = YES;
-    primary.title = tr(@"Verbinden", @"Connect");
+    primary.title = failed ? tr(@"Erneut verbinden", @"Reconnect") : tr(@"Verbinden", @"Connect");
     secondary.hidden = NO;
     secondary.title = tr(@"Tastentest", @"Test controls");
     [environments removeAllItems];
@@ -297,6 +314,7 @@ static NSImage* imageOf(const cic::Frame& frame) {
 
 - (void)other:(id)sender {
     if (testing || !environments.hidden) { [self reset:NO]; return; }
+    [self reset:NO];
     testing = YES;
     [self enable:YES];
     state.stringValue = tr(@"Lokaler Tastentest", @"Local controller test");
@@ -304,6 +322,18 @@ static NSImage* imageOf(const cic::Frame& frame) {
     screen.headline = tr(@"Controller testen", @"Test the controller");
     screen.hint = tr(@"Drehe mit ↑ und ↓ am Controller oder drücke eine Taste. Die Markierung am Ring zeigt die Position.\nEs werden keine Eingaben an IDEmu gesendet.",
                      @"Use ↑ and ↓ to rotate the dial or press a button. The marker on the ring shows its position.\nNo controls are sent to IDEmu.");
+    [screen setNeedsDisplay:YES];
+}
+
+- (void)openSetup:(id)sender {
+    [NSWorkspace.sharedWorkspace openURL:[NSURL URLWithString:@"http://127.0.0.1:8765/"]];
+}
+
+- (void)connectionError:(NSString*)hint {
+    [self reset:YES];
+    screen.headline = tr(@"IDEmu nicht erreichbar", @"IDEmu unavailable");
+    screen.hint = hint;
+    state.stringValue = tr(@"Verbindung fehlgeschlagen", @"Connection failed");
     [screen setNeedsDisplay:YES];
 }
 
@@ -315,25 +345,61 @@ static NSImage* imageOf(const cic::Frame& frame) {
     secondary.hidden = YES;
     state.stringValue = tr(@"Prüfe IDEmu …", @"Checking IDEmu …");
     primary.title = tr(@"Verbinde …", @"Connecting …");
+    screen.headline = selected ? tr(@"CIC startet …", @"Starting CIC …") : tr(@"IDEmu wird geprüft …", @"Checking IDEmu …");
+    screen.hint = tr(@"Lokale Verbindung auf diesem Mac", @"Local connection on this Mac");
+    [screen setNeedsDisplay:YES];
     dispatch_async(frames, ^{
         @autoreleasepool {
             try {
                 cic::Client client;
                 if (selected) client.start(selected.UTF8String);
-                auto list = client.catalog();
+                auto list = selected ? client.catalog() : [self->service connect:client];
                 if (!list.running.empty() && list.available(list.running)) client.status(list.running);
+                std::optional<cic::Packages> packages;
+                if (list.running.empty() && list.ready.empty()) {
+                    try { packages = client.packages(); }
+                    catch (const std::runtime_error&) { /* Older servers may lack this endpoint. */ }
+                }
                 dispatch_async(dispatch_get_main_queue(), ^{
-                    [self found:list];
+                    [self found:list packages:packages];
+                });
+            } catch (cic::LaunchProblem problem) {
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    NSString* hint;
+                    switch (problem) {
+                        case cic::LaunchProblem::missing:
+                            hint = tr(@"Der lokale Dienst läuft nicht. Starte IDEmu auf Port 8765 und klicke auf „Erneut verbinden“.",
+                                      @"No service is listening. Start IDEmu on port 8765, then choose Reconnect."); break;
+                        case cic::LaunchProblem::failed:
+                            hint = tr(@"IDEmu konnte nicht starten. Prüfe Python 3 und die lokale IDEmu-Installation.",
+                                      @"IDEmu could not start. Check Python 3 and the local IDEmu installation."); break;
+                        case cic::LaunchProblem::timeout:
+                            hint = tr(@"Der Dienst antwortet noch nicht auf Port 8765. Versuche es gleich erneut.",
+                                      @"The service has not answered on port 8765 yet. Try again shortly."); break;
+                    }
+                    [self connectionError:hint];
                 });
             } catch (...) {
-                dispatch_async(dispatch_get_main_queue(), ^{ [self reset:YES]; });
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    if (selected) {
+                        [self reset:YES];
+                        screen.headline = tr(@"CIC-Start fehlgeschlagen", @"CIC failed to start");
+                        screen.hint = tr(@"Prüfe die ausgewählte Umgebung in IDEmu und verbinde dich erneut.",
+                                         @"Check the selected environment in IDEmu and reconnect.");
+                        setup.hidden = NO;
+                    } else {
+                        [self connectionError:tr(@"Keine gültige IDEmu-Antwort auf Port 8765. Prüfe, ob dort ein anderer Dienst läuft.",
+                                                 @"No valid IDEmu reply on port 8765. Check for another service on this port.")];
+                    }
+                });
             }
         }
     });
 }
 
-- (void)found:(const cic::Catalog&)list {
+- (void)found:(const cic::Catalog&)list packages:(const std::optional<cic::Packages>&)packages {
     [self reset:NO];
+    state.textColor = color(0x75dfb1);
     if (!list.running.empty() && list.available(list.running)) {
         current = [NSString stringWithUTF8String:list.running.c_str()];
         live = std::make_shared<std::atomic_bool>(true);
@@ -345,13 +411,27 @@ static NSImage* imageOf(const cic::Frame& frame) {
         state.stringValue = current;
         [self poll:-1];
     } else if (!list.running.empty() || list.ready.empty()) {
-        state.stringValue = @"IDEmu    /    127.0.0.1:8765";
-        screen.headline = tr(@"Kein verfügbares CIC", @"No available CIC");
-        screen.hint = !list.running.empty() ?
-            tr(@"Eine andere Umgebung läuft. Beende sie zuerst in IDEmu und verbinde dich erneut.",
-               @"Another environment is running. Stop it in IDEmu and connect again.") :
-            tr(@"Erstelle in IDEmu eine CIC-High-Umgebung mit deinen BMW-Softwarepaketen und baue sie dort. Verbinde dich danach erneut.",
-               @"Create and build a CIC High environment in IDEmu using your BMW software packages. Then connect again.");
+        setup.hidden = NO;
+        primary.title = tr(@"Erneut prüfen", @"Check again");
+        state.stringValue = tr(@"IDEmu verbunden   ·   Lokal", @"IDEmu connected   ·   Local");
+        if (!list.running.empty()) {
+            screen.headline = tr(@"Andere Umgebung aktiv", @"Another guest is active");
+            screen.hint = tr(@"Beende die andere Umgebung in IDEmu. Wähle danach „Erneut prüfen“.",
+                             @"Stop the other environment in IDEmu, then choose Check again.");
+        } else if (packages && !packages->missing.empty()) {
+            screen.headline = tr(@"BMW-Software fehlt", @"BMW software missing");
+            NSMutableArray* ids = [NSMutableArray new];
+            for (const auto& key : packages->missing) [ids addObject:[NSString stringWithUTF8String:key.c_str()]];
+            NSString* version = [NSString stringWithUTF8String:packages->version.c_str()];
+            screen.hint = [NSString stringWithFormat:
+                tr(@"Für das CIC-Menü fehlt noch die Firmware. Öffne IDEmu und wähle deine CIC-High-Pakete aus.\nSWFL  %@    ·    Version  %@",
+                   @"To start the CIC menu, open IDEmu and select your CIC High firmware packages.\nSWFL  %@    ·    Version  %@"),
+                [ids componentsJoinedByString:@" + "], version];
+        } else {
+            screen.headline = tr(@"CIC einrichten", @"Set up CIC");
+            screen.hint = tr(@"Erstelle oder vervollständige eine CIC-High-Umgebung in IDEmu. Wähle danach „Erneut prüfen“.",
+                             @"Create or finish building a CIC High environment in IDEmu. Then choose Check again.");
+        }
     } else {
         for (auto& name : list.ready) [environments addItemWithTitle:[NSString stringWithUTF8String:name.c_str()]];
         environments.hidden = NO;
@@ -426,6 +506,11 @@ static NSImage* imageOf(const cic::Frame& frame) {
 #ifdef CIC_REVIEW
 #include "../../tests/CIC/Review.inc"
 #endif
+- (void)applicationWillTerminate:(NSNotification*)notification {
+    if (live) *live = false;
+    [service shutdown];
+}
+
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication*)app { return YES; }
 @end
 

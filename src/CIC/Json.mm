@@ -43,6 +43,30 @@ Catalog catalog(const std::string& json) {
     return out;
 }
 
+Packages packages(const std::string& json) {
+    NSDictionary* root = object(json);
+    NSArray* items = root[@"items"];
+    require([root[@"kind"] isEqual:@"cic"] && [items isKindOfClass:NSArray.class] &&
+            items.count == 2);
+    Packages result;
+    std::string previous;
+    for (NSDictionary* item in items) {
+        require([item isKindOfClass:NSDictionary.class]);
+        const auto key = identifier(item[@"id"]);
+        const auto version = identifier(item[@"version"]);
+        require(key.size() == 8 && key.find_first_not_of("0123456789abcdefABCDEF") == key.npos &&
+                key != previous && version.size() == 11 &&
+                version.find_first_not_of("0123456789_") == version.npos &&
+                (result.version.empty() || result.version == version));
+        previous = key;
+        result.version = version;
+        NSNumber* found = item[@"found"];
+        require([found isKindOfClass:NSNumber.class] && CFGetTypeID((__bridge CFTypeRef)found) == CFBooleanGetTypeID());
+        if (!found.boolValue) result.missing.push_back(key);
+    }
+    return result;
+}
+
 Runtime runtime(const std::string& json, const std::string& expected) {
     NSDictionary* root = object(json);
     require([root[@"kind"] isEqual:@"cic"] && identifier(root[@"env"]) == expected);

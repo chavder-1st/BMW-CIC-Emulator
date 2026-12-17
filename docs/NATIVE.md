@@ -19,6 +19,12 @@ flowchart LR
 - The [IDEmu service](https://github.com/herrbimmer/IDEmu/blob/v0.2.0/docs/API.md) supplies the runtime. The host offers only ready CIC environments and requests a start only after explicit selection. It checks the current runtime before input, again before button release and after a frame arrives. The service addresses inputs globally. Avoid switching guests in IDEmu while connected because the check and input are separate requests.
 - Frames must carry a valid sequence, RGB format and exactly 1,843,200 bytes. HTTP 204 keeps the previous frame. Input and display are cleared on disconnect or an invalid runtime. No vehicle information is persisted.
 
+## Local service lifecycle
+
+[Service.mm](../src/CIC/Service.mm) starts a separate IDEmu process only after a connection refusal and explicit user interaction. It looks for the local runtime described in the README, uses Homebrew Python 3.13 when present and falls back to the system Python 3. A private `lib` directory in that runtime, when present, is added to the child process library search path. Nothing is downloaded by the app. A Python installation that strips dynamic loader variables needs dependencies available at their expected system paths.
+
+The launcher retries catalog reads during startup. Errors from a pre-existing listener never trigger a replacement process. The host can query the CIC package inventory when no guest is ready. It displays missing package IDs and the version, without saving local paths. The IDEmu setup button opens the loopback interface in the default browser. Quitting terminates only the service started by this host.
+
 ## Guest requirements
 
 The [IDEmu v0.2.0 CIC builder](https://github.com/herrbimmer/IDEmu/blob/v0.2.0/idemu/cic.py) identifies packages `000003a6` and `00000417` at version `008_090_002`. Its [board model](https://github.com/herrbimmer/IDEmu/blob/v0.2.0/src/cic/cic.c) is a custom QEMU machine. A stock QEMU build may lack `-M cic`. The client does not import raw flash dumps or convert BMW software packages. Package compatibility must be verified separately for each firmware revision.

@@ -110,7 +110,9 @@ Response request(unsigned short port, const std::string& path, const std::string
         check(curl_easy_setopt(curl, CURLOPT_POSTFIELDSIZE, static_cast<long>(post.size())));
         check(curl_easy_setopt(curl, CURLOPT_POSTFIELDS, post.c_str()));
     }
-    check(curl_easy_perform(curl));
+    const auto result = curl_easy_perform(curl);
+    if (result == CURLE_COULDNT_CONNECT) throw NoListener();
+    check(result);
     check(curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &response.status));
     return response;
 }

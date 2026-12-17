@@ -17,6 +17,11 @@ struct Catalog {
     bool available(const std::string& id) const;
 };
 
+struct Packages {
+    std::vector<std::string> missing;
+    std::string version;
+};
+
 struct Runtime {
     bool booting;
     int progress;
@@ -35,7 +40,9 @@ enum class Input {
 class Client {
 public:
     explicit Client(unsigned short port = defaultPort) : port_(port) {}
+    unsigned short port() const { return port_; }
     Catalog catalog() const;
+    Packages packages() const;
     // Explicit user action only. Attaching never stops an existing guest.
     void start(const std::string& id) const;
     Runtime status(const std::string& id) const;
@@ -48,6 +55,7 @@ private:
 
 namespace wire {
 Catalog catalog(const std::string& json);
+Packages packages(const std::string& json);
 Runtime runtime(const std::string& json, const std::string& expected);
 void accepted(const std::string& json);
 std::optional<Frame> decodeFrame(Response response, int64_t since);
