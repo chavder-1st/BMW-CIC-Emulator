@@ -15,3 +15,12 @@ dist/
 *.dump
 *.log
 xcuserdata/
+
+# Local head unit data and build inputs
+*.core
+*.mpd
+*.ifs
+CICVER/
+CICVER.TXT
+swfl_*
+psdzdata/
