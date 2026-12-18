@@ -2,6 +2,9 @@
 
 ## Unreleased · CIC High
 
+- Added a local Linux board launcher with binary display and controller pipes for the Windows, Linux and macOS desktop.
+- Added manually gated startup notices, a fully offline switch and private security reporting.
+
 - Added a portable C++17 desktop with an interactive synthetic demo, loopback IDEmu sessions, display-only mode and PNG capture. Test all three desktop platforms through CMake.
 - Added guest display export and full screen in both macOS windows. The isolated lab can request four menu languages and simulate the traffic programme icon.
 

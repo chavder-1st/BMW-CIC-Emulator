@@ -1,6 +1,9 @@
 #define SDL_MAIN_HANDLED
 #include <SDL.h>
 #include "Dashboard.hpp"
+#include "Updates.hpp"
+#include "Pipe.hpp"
+#include <optional>
 #include <chrono>
 #include <filesystem>
 #include <iostream>
@@ -92,11 +95,37 @@ int shortcut(SDL_Keysym key) {
     }
 }
 
+// The guest only starts after the host has handled the update prompt.
+bool allowStart(SDL_Window* window,bool de,const updates::Notice& notice,
+                decltype(&SDL_ShowMessageBox) show=SDL_ShowMessageBox,
+                decltype(&SDL_OpenURL) open=SDL_OpenURL) {
+    const char* title=notice.required ? (de?"Update erforderlich":"Update required")
+                                     : (de?"Update verfügbar":"Update available");
+    std::string message="Chavder CIC "+notice.version;
+    message+=de?" ist auf GitHub verfügbar.":" is available on GitHub.";
+    if(notice.required)
+        message+=de?"\nInstalliere die neue Version, bevor du die App wieder öffnest.":
+                    "\nInstall the new version before reopening the app.";
+    const SDL_MessageBoxButtonData buttons[]={
+        {SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT,1,de?"Release öffnen":"Open release"},
+        {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT,0,notice.required?(de?"Beenden":"Quit"):(de?"Später":"Later")}
+    };
+    SDL_MessageBoxData dialog{SDL_MESSAGEBOX_INFORMATION,window,title,message.c_str(),2,buttons,nullptr};
+    int choice=-1;
+    const auto url=updates::releaseUrl(notice);
+    if(url.empty()) return true;
+    if(show(&dialog,&choice)!=0 || (choice==1 && open(url.c_str())!=0))
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION,title,url.c_str(),window);
+    return !notice.required;
+}
+
 struct Application {
     Video video;
     Dashboard ui;
     Demo demo;
-    Session session;
+    std::optional<Session> session;
+    std::optional<Pipe> lab;
+    bool quit=false,trafficRequested=false;
     Snapshot current;
     bool fullscreen=false,dirty=true;
     std::size_t selection=0;
@@ -116,17 +145,18 @@ struct Application {
         }
     }
     void refresh() {
-        auto updated=session.snapshot();
+        auto updated=lab ? lab->poll() : session->snapshot();
         if(current.stage!=updated.stage || current.progress!=updated.progress ||
            current.frame!=updated.frame || current.ready!=updated.ready) {
             if(current.ready!=updated.ready) selection=0;
+            if(updated.stage!=Stage::live) trafficRequested=false;
             current=std::move(updated);
             if(fullscreen && !current.frame && current.stage!=Stage::disconnected) toggle();
             dirty=true;
         }
     }
     void render() {
-        ui.render(current,demo,selection,hover,notice);
+        ui.render(current,demo,selection,hover,notice,lab.has_value());
         video.show(ui.view,fullscreen);
         dirty=false;
     }
@@ -146,20 +176,35 @@ struct Application {
     }
     void action(int code) {
         dirty=true;
-        const bool offline=current.stage==Stage::disconnected;
+        const bool offline=!lab && current.stage==Stage::disconnected;
         if(code==language) { demo.german=!demo.german; return; }
-        if(code==cancel) { session.disconnect(); refresh(); return; }
-        if(code==Action::connect) { session.connect(); refresh(); return; }
         if(code==full && (offline || current.frame)) { toggle(); return; }
         if(code==save && (offline || current.frame)) { capture(); return; }
         if(code==2 && fullscreen) { toggle(); return; }
+        if(lab) {
+            if(code==cancel) { quit=true; return; }
+            if(current.stage!=Stage::live) return;
+            if(code==traffic) {
+                trafficRequested=!trafficRequested;
+                lab->send(trafficRequested?56:57);
+                notify(trafficRequested ? demo.t("TP angefordert","TP requested") :
+                                          demo.t("TP aus angefordert","TP off requested"));
+            } else if(code==ignition) {
+                lab->send(28);
+                notify(demo.t("Virtuelle Zündung angefordert. Das Display kann kurz ausgehen.",
+                              "Virtual ignition requested. The display may briefly go dark."));
+            } else if(code>=1 && code<=14) lab->send(code);
+            return;
+        }
+        if(code==cancel) { session->disconnect(); refresh(); return; }
+        if(code==Action::connect) { session->connect(); refresh(); return; }
         if(!offline && current.stage!=Stage::live) {
-            if(code==2) { session.disconnect(); refresh(); return; }
+            if(code==2) { session->disconnect(); refresh(); return; }
             if(current.stage!=Stage::select || current.ready.empty()) return;
             auto size=current.ready.size();
             if(code==choosePrev || code==13 || code==11) selection=(selection+size-1)%size;
             if(code==chooseNext || code==14 || code==12) selection=(selection+1)%size;
-            if(code==start || code==8) { session.start(current.ready.at(selection)); refresh(); }
+            if(code==start || code==8) { session->start(current.ready.at(selection)); refresh(); }
             return;
         }
         if(offline && code>=row0 && code<row0+demo.rows()) {
@@ -168,34 +213,36 @@ struct Application {
         }
         if(code>=1 && code<=14) {
             if(offline) demo.input(static_cast<Input>(code));
-            else if(!session.send(static_cast<Input>(code)))
+            else if(!session->send(static_cast<Input>(code)))
                 notify(demo.t("Eingabe nicht gesendet.","Input not sent."));
         }
     }
     void run() {
         auto next=Clock::now()+std::chrono::seconds(1);
-        for(;;) {
+        while(!quit) {
             refresh();
             auto now=Clock::now();
             if(now>=next) {
-                if(current.stage==Stage::disconnected) { demo.tick(); dirty=true; }
+                if(!lab && current.stage==Stage::disconnected) { demo.tick(); dirty=true; }
                 next=now+std::chrono::seconds(1);
             }
             if(!notice.empty() && now>=expires) {
                 notice.clear();
-                SDL_SetWindowTitle(video.window,"Chavder CIC");
+                SDL_SetWindowTitle(video.window,lab?"Chavder CIC Lab":"Chavder CIC");
                 dirty=true;
             }
             if(dirty) render();
             SDL_Event e{};
-            if(!SDL_WaitEventTimeout(&e,25)) continue;
+            if(!SDL_WaitEventTimeout(&e,lab?5:25)) continue;
             if(e.type==SDL_QUIT) return;
             if(e.type==SDL_WINDOWEVENT) {
                 if(e.window.event==SDL_WINDOWEVENT_CLOSE) return;
                 dirty=true;
             }
             if(e.type==SDL_KEYDOWN) {
-                const int code=shortcut(e.key.keysym);
+                const auto key=e.key.keysym;
+                const int code=lab && key.sym==SDLK_i ? ignition :
+                               lab && key.sym==SDLK_p ? traffic : shortcut(key);
                 if(code && (!e.key.repeat || code==13 || code==14)) action(code);
             }
             if(e.type==SDL_MOUSEWHEEL && e.wheel.y) {
@@ -217,6 +264,21 @@ struct Application {
 
 void selfTest(Application& app) {
     auto check=[](bool ok){ if(!ok) throw std::runtime_error("Desktop self-test failed"); };
+    const auto later=[](const SDL_MessageBoxData* data,int* selected){
+        *selected=0;
+        return data->numbuttons==2?0:-1;
+    };
+    const auto openPage=[](const SDL_MessageBoxData*,int* selected){ *selected=1; return 0; };
+    static int opened=0;
+    const auto browser=[](const char* url){
+        if(std::string_view(url)=="https://github.com/chavder-1st/BMW-CIC-Emulator/releases/tag/v9.8.7") ++opened;
+        return 0;
+    };
+    for(bool required:{true,false}) {
+        check(allowStart(nullptr,true,{"9.8.7",required},later,browser)==!required);
+        check(allowStart(nullptr,false,{"9.8.7",required},openPage,browser)==!required);
+    }
+    check(opened==2);
     auto& d=app.demo;
     d.german=true;
     app.render();
@@ -304,31 +366,103 @@ void selfTest(Application& app) {
     check(!d.driving && d.page==Demo::radio);
     std::cout<<"SDL desktop, selection, local controls and synthetic display passed.\n";
 }
+
+// This mode uses only a deterministic fixture and the SDL dummy display.
+void pipeTest(Application& app) {
+    auto check=[](bool ok){ if(!ok) throw std::runtime_error("Lab display test failed"); };
+    auto event=[&](SDL_Keycode key,bool tilt=false) {
+        SDL_Event e{};
+        if(key==SDLK_UNKNOWN) e.type=SDL_QUIT;
+        else {
+            e.type=SDL_KEYDOWN;
+            e.key.windowID=SDL_GetWindowID(app.video.window);
+            e.key.keysym.sym=key;
+            if(key==SDLK_s) e.key.keysym.mod=KMOD_CTRL;
+            if(tilt) e.key.keysym.mod=KMOD_SHIFT;
+        }
+        check(SDL_PushEvent(&e)==1);
+    };
+    check(!app.session && app.lab);
+    // A window close must be processed even while the first frame is missing.
+    SDL_FlushEvents(SDL_FIRSTEVENT,SDL_LASTEVENT);
+    event(SDLK_UNKNOWN);
+    app.run();
+    check(app.current.stage==Stage::booting && app.ui.hit(70,620)==0);
+    app.action(1);
+    bool splash=false;
+    const auto deadline=Clock::now()+std::chrono::seconds(8);
+    while(Clock::now()<deadline) {
+        app.refresh();
+        if(app.dirty) app.render();
+        const auto& s=app.current;
+        if(s.stage==Stage::booting && s.frame) {
+            check(s.progress==4 && s.frame->sequence==0xf0010001);
+            app.action(ignition);
+            splash=true;
+        }
+        if(s.stage==Stage::live && s.frame && s.frame->sequence==0xf0010002) break;
+        SDL_Delay(1);
+    }
+    const auto& s=app.current;
+    check(splash && s.stage==Stage::live && s.frame && s.frame->sequence==0xf0010002);
+    check(app.ui.hit(70,620)==1 && app.ui.hit(1140,35)==cancel);
+    for(int y=0;y<height;++y) {
+        const auto offset=((y+Canvas::display.y)*Canvas::W+Canvas::display.x)*3;
+        for(int x=0;x<width*3;++x)
+            check(static_cast<unsigned char>(app.ui.view.data()[offset+x])==x%256);
+    }
+    app.action(language);
+    check(app.demo.german);
+    app.video.show(app.ui.view,true);
+    for(auto key:{SDLK_m,SDLK_ESCAPE,SDLK_o,SDLK_d,SDLK_r,SDLK_t,SDLK_n,SDLK_RETURN,
+                  SDLK_UP,SDLK_DOWN,SDLK_LEFT,SDLK_RIGHT})
+        event(key,key==SDLK_UP || key==SDLK_DOWN);
+    event(SDLK_UP);
+    event(SDLK_DOWN);
+    for(auto key:{SDLK_i,SDLK_p,SDLK_p,SDLK_s,SDLK_UNKNOWN}) event(key);
+    app.run();
+}
 } // namespace
 
 int main(int argc,char** argv) {
     const std::string_view option=argc==2 ? argv[1] : "";
-    const bool test=option=="--self-test";
-    if(argc>2 || (argc==2 && !test && option!="--de" && option!="--en")) {
-        std::cerr<<"Usage: chavder-cic [--de|--en|--self-test]\n";
+    const bool pipeCheck=option=="--lab-self-test";
+    const bool direct=option=="--lab" || option=="--lab-de" || pipeCheck;
+    const bool test=option=="--self-test" || pipeCheck;
+    if(argc>2 || (argc==2 && !direct && !test && option!="--de" && option!="--en")) {
+        std::cerr<<"Usage: chavder-cic [--de|--en|--lab|--lab-de|--self-test]\n";
         return 2;
     }
     try {
         Application app;
+        if(direct) {
+            app.lab.emplace();
+            app.current.stage=Stage::booting;
+        }
         app.video.open(test);
-        app.demo.german=option=="--de";
+        if(direct) SDL_SetWindowTitle(app.video.window,"Chavder CIC Lab");
+        app.demo.german=option=="--de" || option=="--lab-de";
 #if SDL_VERSION_ATLEAST(2, 0, 14)
-        if(option.empty()) {
+        if(option.empty() || option=="--lab") {
             auto* locales=SDL_GetPreferredLocales();
             if(locales && locales[0].language)
                 app.demo.german=std::string_view(locales[0].language)=="de";
             SDL_free(locales);
         }
 #endif
-        if(test) selfTest(app); else app.run();
+        if(!test) {
+            auto notice=updates::check();
+            if(notice && !allowStart(app.video.window,app.demo.german,*notice)) return 0;
+        }
+        if(app.lab) app.lab->ready();
+        else app.session.emplace();
+        if(pipeCheck) pipeTest(app);
+        else if(test) selfTest(app);
+        else app.run();
+        if(app.lab) app.lab->stop();
     } catch(const std::exception& e) {
         std::cerr<<e.what()<<'\n';
-        if(!test) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,"Chavder CIC",e.what(),nullptr);
+        if(!test && !direct) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR,"Chavder CIC",e.what(),nullptr);
         return 1;
     }
     return 0;

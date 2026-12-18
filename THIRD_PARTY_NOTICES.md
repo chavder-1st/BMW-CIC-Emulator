@@ -17,3 +17,7 @@ The build workflow uses the GitHub-maintained checkout action and tools availabl
 BMW, CIC and iDrive identify the system being simulated. Other names and marks belong to their respective owners. The simulated startup text and menu labels are part of the display study. This independent project is unaffiliated with BMW, Apple or Google.
 
 The project has not selected a source license. No third-party rights are granted here.
+
+## Optional local container
+
+The portable lab builder expects separately obtained [IDEmu v0.2.0 sources](https://github.com/herrbimmer/IDEmu/tree/v0.2.0) and QEMU 11.1.2. It builds a private runtime locally. Review IDEmu's LICENSE and NOTICE, the board's file headers and QEMU's COPYING. Retain the matching source and notices for any runtime you build. The public application archives include the host launcher only. They do not distribute this image or grant rights to any guest software.

@@ -48,14 +48,18 @@ jobs:
         if: runner.os != 'Windows'
         run: |
           mkdir -p package
-          cp build/desktop/chavder-cic docs/DESKTOP.md THIRD_PARTY_NOTICES.md package/
+          cp build/desktop/chavder-cic docs/{DESKTOP,PORTABLE-LAB,UPDATES}.md SECURITY.md THIRD_PARTY_NOTICES.md tools/{run_lab.py,Start-CIC.sh} package/
+          chmod +x package/Start-CIC.sh
+          python3 -IB package/run_lab.py --help
           tar -czf Chavder-CIC-${{ runner.os }}-${{ runner.arch }}.tar.gz -C package .
       - name: Stage tested Windows executable and runtime dependencies
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           New-Item -ItemType Directory package, package/licenses | Out-Null
-          Copy-Item build/desktop/Release/chavder-cic.exe, build/desktop/Release/*.dll, docs/DESKTOP.md, THIRD_PARTY_NOTICES.md package/
+          Copy-Item build/desktop/Release/chavder-cic.exe, build/desktop/Release/*.dll, docs/DESKTOP.md, docs/PORTABLE-LAB.md, docs/UPDATES.md, SECURITY.md, THIRD_PARTY_NOTICES.md, tools/run_lab.py, tools/Start-CIC.cmd package/
+          python -IB package/run_lab.py --help
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Get-ChildItem "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows/share/*/copyright" | ForEach-Object {
             Copy-Item $_.FullName "package/licenses/$($_.Directory.Name).txt"
           }

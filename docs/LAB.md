@@ -2,6 +2,8 @@
 
 **Chavder CIC Lab** runs a prepared CIC High guest directly on a Mac. Use it when you already have compatible, authorized emulator inputs and a matching board. The [standard host](../README.md#connect-a-guest) uses the separate IDEmu service. Lab does not use a server, import raw dumps, register guests in IDEmu or write vehicle software.
 
+For Windows and Linux, see [Portable CIC Lab](PORTABLE-LAB.md). The Mac host checks for [update notices](UPDATES.md) before launching the isolated guest. Set `CHAVDER_CIC_OFFLINE=1` to skip this request.
+
 ## Local setup
 
 Build the app with `make lab`. Keep all runtime files and the manifest outside the checkout. The paths below are relative to `~/Library/Application Support/Chavder CIC Native/`.

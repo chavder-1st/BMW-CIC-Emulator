@@ -75,10 +75,15 @@ def machine(work, gps_enabled=False):
 (deny file-write*)
 (allow file-write* (subpath "{work}") (literal "/dev/null"))
 '''
+    base = ["/usr/bin/sandbox-exec", "-p", profile, str(work / "qemu-system-sh4")]
+    return start_board(work, base, gps_enabled)
+
+
+def start_board(work, base, gps_enabled):
+    """Start an isolated board using the sandbox chosen by the launcher."""
     env = {"PATH": "/usr/bin:/bin", "TMPDIR": str(work), "HOME": str(work), "LC_ALL": "C",
            "CIC_INPUT": str(work / "input.sock"), "CIC_OUTPUT": str(work / "output.sock"),
            "CIC_FRAME": str(work / "frame.rgb"), "CIC_NORESET": "1"}
-    base = ["/usr/bin/sandbox-exec", "-p", profile, str(work / "qemu-system-sh4")]
     check = subprocess.run(base + ["-machine", "help"], env=env, cwd=work, stdin=subprocess.DEVNULL,
                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=8)
     if check.returncode or not re.search(rb"^cic\s", check.stdout, re.MULTILINE):
@@ -182,7 +187,7 @@ class GuestIndicator:
             emit(f"tp{value}")
 
 
-def interact(work, child, dial, signals=None):
+def interact(work, child, dial, signals=None, stage=emit, read_frame=None):
     indicator = GuestIndicator(dial)
     traffic = GuestIndicator(dial, traffic=True)
     power_sent = False
@@ -192,7 +197,7 @@ def interact(work, child, dial, signals=None):
     step = 0
     check_at = 0
     while child.poll() is None:
-        if select.select([0], [], [], 0.15)[0]:
+        if select.select([0], [], [], 0.05 if read_frame else 0.15)[0]:
             data = os.read(0, 4)
             if not data or 0 in data:
                 return
@@ -219,6 +224,8 @@ def interact(work, child, dial, signals=None):
                         dial.key(code, True)
                         time.sleep(0.16)
                         dial.key(code, False)
+        if read_frame:
+            read_frame()
         now = time.monotonic()
         if now < check_at:
             continue
@@ -235,12 +242,12 @@ def interact(work, child, dial, signals=None):
             for index, marker in enumerate(MARKS, 1):
                 if step < index and marker in status:
                     step = index
-                    emit(step)
+                    stage(step)
                     if step == 5:
                         dial.register()
         if step == 5 and dial.configured:
             step = 6
-            emit(step)
+            stage(step)
         indicator.update()
         traffic.update()
         if signals:
@@ -253,6 +260,51 @@ def interact(work, child, dial, signals=None):
     raise RuntimeError("guest stopped")
 
 
+def session(work, runtime, launch=machine, stage=emit, read_frame=None):
+    """Share the controller, optional GPS and shutdown path with the container."""
+    if not (runtime / "idemu/cic.py").is_file():
+        raise FileNotFoundError("IDEmu")
+    sys.path.insert(0, str(runtime))
+    from idemu import cic
+
+    with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sender:
+        sender.settimeout(0.1)
+
+        def send(command):
+            try:
+                return sender.sendto(command.encode(), str(work / "input.sock"))
+            except OSError:
+                pass  # The guest socket only exists while the board is running.
+
+        signals = None
+        dial = cic.VirtualZBE(str(work), send)
+        try:
+            dial.language = cic.language_code("de_DE")
+            if (runtime / "idemu/antaris.py").is_file() and (runtime / "idemu/gps.py").is_file():
+                from idemu import gps, antaris
+                sys.path.insert(0, str(Path(__file__).resolve().parent))
+                from cic_signals import Signals
+                signals = Signals(gps, antaris, work, send)
+            child = launch(work, bool(signals))
+            try:
+                emit(work)
+                if signals:
+                    signals.start()
+                interact(work, child, dial, signals, stage, read_frame)
+            finally:
+                if child.poll() is None:
+                    child.terminate()
+                    try:
+                        child.wait(timeout=3)
+                    except subprocess.TimeoutExpired:
+                        child.kill()
+                        child.wait()
+        finally:
+            if signals:
+                signals.close()
+            dial.close()
+
+
 def run():
     os.umask(0o077)
     resource.setrlimit(resource.RLIMIT_FSIZE, (FILE_LIMIT, FILE_LIMIT))
@@ -260,47 +312,7 @@ def run():
         work = Path(directory)
         prepare(LAB.resolve(), work)
         runtime = LAB.parent / "IDEmu"
-        if not (runtime / "idemu/cic.py").is_file():
-            raise FileNotFoundError("IDEmu")
-        sys.path.insert(0, str(runtime))
-        from idemu import cic
-
-        with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sender:
-            sender.settimeout(0.1)
-
-            def send(command):
-                try:
-                    return sender.sendto(command.encode(), str(work / "input.sock"))
-                except OSError:
-                    pass  # The guest socket only exists while the board is running.
-
-            signals = None
-            dial = cic.VirtualZBE(str(work), send)
-            try:
-                dial.language = cic.language_code("de_DE")
-                if (runtime / "idemu/antaris.py").is_file() and (runtime / "idemu/gps.py").is_file():
-                    from idemu import gps, antaris
-                    sys.path.insert(0, str(Path(__file__).resolve().parent))
-                    from cic_signals import Signals
-                    signals = Signals(gps, antaris, work, send)
-                child = machine(work, bool(signals))
-                try:
-                    emit(work)
-                    if signals:
-                        signals.start()
-                    interact(work, child, dial, signals)
-                finally:
-                    if child.poll() is None:
-                        child.terminate()
-                        try:
-                            child.wait(timeout=3)
-                        except subprocess.TimeoutExpired:
-                            child.kill()
-                            child.wait()
-            finally:
-                if signals:
-                    signals.close()
-                dial.close()
+        session(work, runtime)
 
 
 def stop(*unused):

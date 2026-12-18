@@ -1,5 +1,6 @@
 #import "Window.hpp"
 #include "Service.hpp"
+#include "Updates.hpp"
 #include <atomic>
 #include <memory>
 
@@ -20,6 +21,9 @@ using Generation = std::shared_ptr<std::atomic_bool>;
 
 @implementation Desktop
 - (void)applicationDidFinishLaunching:(NSNotification*)notification {
+#ifndef CIC_REVIEW
+    if (!cic::updates::allowAppLaunch()) { [NSApp terminate:nil]; return; }
+#endif
     service = [LocalService new];
     frames = dispatch_queue_create("studio.chavder.cic.frames", DISPATCH_QUEUE_SERIAL);
     inputs = dispatch_queue_create("studio.chavder.cic.input", DISPATCH_QUEUE_SERIAL);
