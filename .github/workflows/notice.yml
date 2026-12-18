@@ -1,0 +1,91 @@
+name: Desktop update notice
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Show a notice to users of older desktop versions
+        type: choice
+        required: true
+        default: 'off'
+        options:
+          - 'off'
+          - optional
+          - required
+      version:
+        description: Stable release version without v (leave blank for off)
+        type: string
+        required: false
+
+permissions: {}
+
+jobs:
+  publish:
+    if: >-
+      github.repository == 'chavder-1st/BMW-CIC-Emulator' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor == github.repository_owner &&
+      github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Verify the release and publish only the desktop notice
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          case "$MODE" in
+            off)
+              [[ -z "$VERSION" ]] || { echo "Leave the version blank for off."; exit 1; }
+              notice=off
+              ;;
+            optional|required)
+              part='(0|[1-9][0-9]{0,5})'
+              [[ "$VERSION" =~ ^${part}\.${part}\.${part}$ ]] || {
+                echo "Use a numeric version such as 0.4.0."
+                exit 1
+              }
+              tag="v$VERSION"
+              release=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" \
+                --json tagName,isDraft,isPrerelease,assets)
+              jq -e --arg tag "$tag" '
+                .tagName == $tag and .isDraft == false and .isPrerelease == false
+                and (.assets | type == "array")
+              ' <<< "$release" >/dev/null || { echo "Expected a published stable release."; exit 1; }
+
+              for name in Chavder-CIC-Windows-X64.zip Chavder-CIC-Linux-X64.tar.gz Chavder-CIC-macOS-ARM64.tar.gz; do
+                jq -e --arg name "$name" '
+                  any(.assets[]; .name == $name and .state == "uploaded"
+                      and (.size | type == "number") and .size > 0)
+                ' <<< "$release" >/dev/null || { echo "Missing or incomplete release asset: $name"; exit 1; }
+                # Check the public URL anonymously. Do not fetch or run the package.
+                status=$(curl --silent --fail --head --location --proto '=https' --proto-redir '=https' \
+                  --max-redirs 5 --max-time 25 --output /dev/null --write-out '%{http_code}' \
+                  "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$name")
+                [[ "$status" == 200 ]] || { echo "Release asset is unavailable: $name"; exit 1; }
+              done
+              notice="$MODE $VERSION"
+              ;;
+            *) echo "Invalid notice mode."; exit 1 ;;
+          esac
+
+          file=updates/desktop.txt
+          [[ -f "$file" && ! -L "$file" && ! -L updates ]]
+          git ls-files --error-unmatch -- "$file" >/dev/null
+          printf '%s\n' "$notice" > "$file"
+          git add -- "$file"
+          if git diff --cached --quiet -- "$file"; then
+            echo "Notice already set."
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit --only -m "Set desktop notice to $notice" -- "$file"
+          git push origin HEAD:refs/heads/main

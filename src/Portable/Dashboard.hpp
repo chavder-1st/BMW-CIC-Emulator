@@ -5,7 +5,7 @@
 #include <cmath>
 
 namespace cic {
-enum Action { connect=100, cancel, start, save, full, language, choosePrev, chooseNext, row0=200 };
+enum Action { ignition=28, traffic=56, connect=100, cancel, start, save, full, language, choosePrev, chooseNext, row0=200 };
 struct Button { Box box; int action; };
 
 class Dashboard {
@@ -82,7 +82,7 @@ class Dashboard {
         }
     }
 
-    void message(const Snapshot& s,const Demo& d, std::size_t selection) {
+    void message(const Snapshot& s,const Demo& d, std::size_t selection,bool lab) {
         auto t=[&](const char* de,const char* en){return d.t(de,en);};
         view.rect(Canvas::display,0x121e2c);
         std::string title,hint;
@@ -98,7 +98,7 @@ class Dashboard {
                 hint=t("Wechsle in IDEmu zu einem CIC.","Select a CIC in IDEmu."); break;
             case Stage::booting: case Stage::starting:
                 title=t("CIC startet","Booting CIC");
-                hint=std::to_string(s.progress)+" %"; break;
+                hint=std::to_string(s.progress)+(lab?" / 6":" %"); break;
             case Stage::waiting: title=t("Warte auf Bild","Waiting for display"); break;
             case Stage::offline:
                 title=t("IDEmu ist offline","IDEmu is offline");
@@ -109,7 +109,7 @@ class Dashboard {
                 hint=t("Prüfe das aktive CIC in IDEmu.","Check the active CIC in IDEmu."); break;
             default: title=t("Verbinde mit IDEmu","Connecting to IDEmu"); break;
         }
-        view.text("IDEmu    /    127.0.0.1",{96,168,1130,42},18,mint,true);
+        view.text(lab?"CIC LAB    /    OFFLINE":"IDEmu    /    127.0.0.1",{96,168,1130,42},18,mint,true);
         view.text(title,{96,222,1150,72},46,ice,true);
         view.text(hint,{96,304,1145,54},23,muted);
         if(s.stage==Stage::select) {
@@ -129,10 +129,10 @@ public:
         for(auto& btn:buttons) if(btn.box.contains(x,y)) return btn.action;
         return 0;
     }
-    void render(const Snapshot& s,const Demo& d,std::size_t selection,int hot,const std::string& notice) {
+    void render(const Snapshot& s,const Demo& d,std::size_t selection,int hot,const std::string& notice,bool lab=false) {
         hover=hot;
         buttons.clear();
-        const bool offline=s.stage==Stage::disconnected;
+        const bool offline=!lab && s.stage==Stage::disconnected;
         const bool usable=offline || s.stage==Stage::live;
         const bool canSave=offline || s.frame;
         view.rect({0,0,Canvas::W,Canvas::H},0x0a1018);
@@ -141,15 +141,20 @@ public:
         view.rect({310,37,10,10},offline ? amber : usable ? mint : muted,5);
         std::string label=offline ? "DEMO" : s.stage==Stage::live ? "IDEmu   /   LIVE" :
             s.stage==Stage::booting ? "IDEmu   /   "+std::to_string(s.progress)+" %" : "IDEmu";
-        view.text(label,{331,22,300,40},16,muted,true);
+        if(lab) {
+            label=usable ? "LAB   /   LIVE" : "LAB   /   "+std::to_string(s.progress)+"/6";
+            key({466,20,126,44},d.t("Zündung  I","Ignition  I"),ignition,false,usable);
+            key({602,20,75,44},"TP  P",traffic,false,usable);
+        }
+        view.text(label,{331,22,lab?132:300,40},16,muted,true);
         key({687,20,70,44},d.german?"DE":"EN",language);
         key({769,20,135,44},d.t("Bild sichern","Save PNG"),save,false,canSave);
         key({916,20,150,44},d.t("Nur Display","Display only"),full,false,canSave);
-        key({1078,20,234,44},offline ? d.t("IDEmu verbinden","Connect IDEmu") :
+        key({1078,20,234,44},lab ? d.t("Labor beenden","Quit lab") : offline ? d.t("IDEmu verbinden","Connect IDEmu") :
             usable ? d.t("Trennen","Disconnect") : d.t("Zur Demo","Back to demo"),offline?connect:cancel,offline);
         if(offline) demoDisplay(d);
         else if(s.frame) view.guest(*s.frame);
-        else message(s,d,selection);
+        else message(s,d,selection,lab);
         const char* names[]={"MENU","BACK","OPTION","MEDIA","RADIO","TEL","NAV"};
         for(int i=0;i<7;i++) key({32+i*123,602,112,60},names[i],i+1,false,usable);
         key({927,625,64,44},"<",11,false,usable);

@@ -1,5 +1,6 @@
 #import "Window.hpp"
 #include "LabFrame.hpp"
+#include "Updates.hpp"
 #import "Bench.hpp"
 #include <fcntl.h>
 #include <signal.h>
@@ -29,6 +30,9 @@
 - (CGFloat)extraHeight { return 188; }
 
 - (void)applicationDidFinishLaunching:(NSNotification*)notification {
+#ifndef CIC_REVIEW
+    if (!cic::updates::allowAppLaunch()) { [NSApp terminate:nil]; return; }
+#endif
     [self buildWindow:@"Chavder CIC Lab"];
     ((Key*)primary).accent = NO;
     CGFloat width = NSWidth(window.contentView.bounds);

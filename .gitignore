@@ -29,3 +29,11 @@ lab.json
 *.rgb
 qemu-system-sh4
 __pycache__/
+
+# Private portable runtimes, screenshots and export folders
+*.tar
+*.tar.gz
+*.tar.xz
+runtime.id
+Captures/
+CIC-*.png

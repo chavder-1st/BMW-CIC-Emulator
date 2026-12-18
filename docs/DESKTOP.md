@@ -1,6 +1,8 @@
 # Chavder CIC Desktop
 
-The same C++17 window runs on Linux, Windows and macOS. It starts with a self-contained, interactive **Demo**. To use the original CIC display, run a separate local IDEmu service with your own compatible, authorized CIC environment. This app is a desktop host. It cannot run a raw USB backup or connect to a car.
+The same C++17 window runs on Linux, Windows and macOS. It starts with a self-contained, interactive **Demo**. For the original CIC display, [start the portable lab](PORTABLE-LAB.md) with your own prepared images or connect to a local IDEmu service. This app is a desktop host. It cannot run a raw USB backup or connect to a car.
+
+The host checks for [manually announced updates](UPDATES.md) on GitHub at startup. Set `CHAVDER_CIC_OFFLINE=1` for fully offline use.
 
 ## Run a tested build
 
@@ -25,11 +27,11 @@ The language button changes the desktop and demo between English and German. Pas
 
 Select **Connect IDEmu** only after starting IDEmu locally on port 8765. The host can attach to an existing CIC or list prepared CIC environments. Select one with the arrows and choose **Start CIC**. When the live display is ready, use the iDrive controls. **Disconnect** returns to the demo and leaves the guest running. The host does not stop or replace a running guest.
 
-The external backend is responsible for firmware, emulated hardware and guest compatibility. The portable app does not include the Mac-only direct lab launcher, its simulated ignition, or its TP and guest language switches. It does not provide CarPlay.
+The external backend is responsible for firmware, emulated hardware and guest compatibility. In the direct portable lab, **I** requests ignition and **P** toggles the traffic programme request. The additional instrument panel and guest language controls belong to the native Mac lab. It does not provide CarPlay.
 
 ## Build from source
 
-Use CMake 3.20+, a C++17 compiler and Python 3 for the test fixtures. Install SDL2, libcurl, json-c 0.14 or newer, FreeType and libpng. The renderer uses Segoe UI, Arial or DejaVu Sans from the operating system.
+Use CMake 3.20+, a C++17 compiler and Python 3 for the test fixtures. Install SDL2 2.0.14 or newer, libcurl, json-c 0.14 or newer, FreeType and libpng. The renderer uses Segoe UI, Arial or DejaVu Sans from the operating system.
 
 ### Linux and macOS
 

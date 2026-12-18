@@ -3,10 +3,11 @@ CXX := xcrun clang++
 FLAGS := -std=c++17 -mmacosx-version-min=13.0 -O2 -Wall -Wextra -Werror -Isrc/CIC
 CLIENT := src/CIC/Client.cpp src/CIC/Json.mm src/CIC/Loopback.cpp
 HEADERS := src/CIC/Client.hpp src/CIC/Loopback.hpp src/CIC/Service.hpp
-HEADERS += src/CIC/Window.hpp
+HEADERS += src/CIC/Window.hpp src/CIC/Updates.hpp
 LAB_HEADERS := src/CIC/LabFrame.hpp src/CIC/Bench.hpp src/CIC/LabServices.hpp
-DESKTOP := src/CIC/Desktop.mm src/CIC/Service.mm src/CIC/Window.mm
-LAB := src/CIC/Lab.mm src/CIC/Bench.mm src/CIC/Window.mm src/CIC/LabFrame.cpp
+WINDOW := src/CIC/Window.mm src/CIC/UpdatePrompt.mm src/CIC/Updates.cpp
+DESKTOP := src/CIC/Desktop.mm src/CIC/Service.mm $(WINDOW)
+LAB := src/CIC/Lab.mm src/CIC/Bench.mm $(WINDOW) src/CIC/LabFrame.cpp
 APPKIT := -framework UniformTypeIdentifiers -framework AppKit -framework QuartzCore
 LIBS := -lcurl -framework Foundation
 APP := dist/Chavder CIC Native.app
@@ -20,7 +21,7 @@ lab: build/CICLab build/CIC.icns tools/bundle-native.sh tools/cic-lab.py tools/c
 
 build/CICLab: $(LAB) $(HEADERS) $(LAB_HEADERS)
 	mkdir -p build
-	$(CXX) $(FLAGS) -fobjc-arc $(LAB) -framework IOKit -framework Foundation $(APPKIT) -o $@
+	$(CXX) $(FLAGS) -fobjc-arc $(LAB) -framework IOKit $(LIBS) $(APPKIT) -o $@
 
 build/CICNative: $(DESKTOP) $(CLIENT) $(HEADERS)
 	mkdir -p build
@@ -54,7 +55,12 @@ build/lab-services-tests: tests/CIC/LabServicesTests.cpp src/CIC/LabServices.hpp
 	mkdir -p build
 	$(CXX) $(FLAGS) $< -o $@
 
-test: build/client-tests build/cic-smoke build/service-tests build/lab-frame-tests build/lab-services-tests
+build/update-tests: tests/CIC/UpdateTests.cpp src/CIC/Updates.cpp src/CIC/Updates.hpp
+	mkdir -p build
+	$(CXX) $(FLAGS) $< src/CIC/Updates.cpp -lcurl -o $@
+
+test: build/client-tests build/cic-smoke build/service-tests build/lab-frame-tests build/lab-services-tests build/update-tests
+	./build/update-tests
 	./build/lab-services-tests
 	python3 -B tests/CIC/lab_signals.py
 	./build/lab-frame-tests
@@ -80,7 +86,7 @@ review: $(DESKTOP) $(CLIENT) $(HEADERS) $(LAB) $(LAB_HEADERS) tests/CIC/Review.i
 	$(CXX) $(FLAGS) -fobjc-arc -DCIC_REVIEW $(DESKTOP) $(CLIENT) $(LIBS) $(APPKIT) -o build/cic-review/host
 	./build/cic-review/host -AppleLanguages '(de)'
 	./build/cic-review/host -AppleLanguages '(en)'
-	$(CXX) $(FLAGS) -fobjc-arc -DCIC_REVIEW $(LAB) -framework IOKit -framework Foundation $(APPKIT) -o build/cic-review/lab
+	$(CXX) $(FLAGS) -fobjc-arc -DCIC_REVIEW $(LAB) -framework IOKit $(LIBS) $(APPKIT) -o build/cic-review/lab
 	./build/cic-review/lab -AppleLanguages '(de)'
 	./build/cic-review/lab -AppleLanguages '(en)'
 
