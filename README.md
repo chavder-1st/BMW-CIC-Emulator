@@ -4,7 +4,9 @@
 
 ## Windows, Linux and macOS
 
-**[Get started with Chavder CIC Desktop](docs/DESKTOP.md)**. The portable C++17 app has an interactive offline demo, a local IDEmu client, iDrive controls, full screen and PNG export. Choose a [tested build](https://github.com/chavder-1st/BMW-CIC-Emulator/actions/workflows/desktop.yml) or build with CMake. The demo needs no guest software.
+**[Step-by-step installation guide](docs/INSTALL.md)** · **[Download Chavder CIC Desktop](https://github.com/chavder-1st/BMW-CIC-Emulator/actions/workflows/desktop.yml?query=branch%3Amain+is%3Asuccess)**
+
+The interactive demo runs without BMW firmware. See the [desktop guide](docs/DESKTOP.md) for iDrive controls, full screen, PNG export, local IDEmu connections and building from source.
 
 For an original CIC High display on Windows or Linux, use the [portable lab](docs/PORTABLE-LAB.md). It starts an isolated Linux board on your computer and sends the guest display to the native window. Bring your own compatible images and board sources.
 

@@ -6,11 +6,7 @@ The host checks for [manually announced updates](UPDATES.md) on GitHub at startu
 
 ## Run a tested build
 
-Open [Desktop workflow runs](https://github.com/chavder-1st/BMW-CIC-Emulator/actions/workflows/desktop.yml). Choose a successful run for the branch and download the artifact for your operating system and CPU. Sign in to GitHub for artifact downloads. Extract the outer ZIP and the archive inside it. Builds are unsigned development snapshots. They expire after 14 days.
-
-- **Windows x64** · Extract the entire folder and keep the DLLs and licenses beside `chavder-cic.exe`. Double-click the executable or start it from PowerShell in that folder.
-- **Ubuntu 24.04 x64** · Install `libsdl2-2.0-0 libcurl4t64 libjson-c5 libfreetype6 libpng16-16t64 fonts-dejavu-core` with apt. In the extracted directory, run `./chavder-cic`. Other Linux distributions may need a source build.
-- **macOS on Apple silicon** · Install the Homebrew runtime packages with `brew install sdl2 freetype json-c libpng`. Run `./chavder-cic` from the extracted directory. If your local runtime differs from the runner, build locally. For the existing AppKit apps and isolated lab, see the [Mac guide](../README.md).
+Follow the [step-by-step download and installation guide](INSTALL.md) for Windows, Linux or macOS. For the native Mac apps and isolated lab, see the [Mac guide](https://github.com/chavder-1st/BMW-CIC-Emulator#native-macos-host).
 
 ## Use the controls
 
