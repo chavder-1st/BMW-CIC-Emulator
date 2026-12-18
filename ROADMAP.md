@@ -1,15 +1,18 @@
-# Roadmap
+# CIC High roadmap
 
-## 0.1.0 release candidate
+This repository targets CIC High only. Keep NBT and later head units in separate repositories. Keep phone projection and in-vehicle software separate from the desktop host.
 
-Validate a clean start, menu fidelity, extension import, event routing, synthetic inputs, recovery, installation and the desktop test harness. Gather owner feedback before declaring a stable release.
+## Native host
 
-## Proposed 0.1.0 acceptance
+- Build the C++17 host with a thin Objective-C++ Mac interface. Keep Swift out of the native target.
+- Keep the CPU and controller tests reproducible with synthetic inputs. Exercise the external CIC machine through a local process.
+- Keep the earlier [menu preview](PREVIEW.md) available for comparison.
 
-- Compare representative navigation sequences against reference displays at normal size and full screen.
-- Verify upgrades and recovery with a second Mac and a clean user account. Run a longer memory test and review accessibility.
-- Document the decision on source licensing and distribution signing. Confirm the extension interface with a second independently authored test project.
+## Next validation
 
-## Later milestones
+1. Validate an authorized, already prepared CIC guest in IDEmu. Record the guest version and test conditions without personal data.
+2. Confirm first frame, German main menu, rotate, press, tilt, back and reconnect on that guest. Measure input latency and frame pacing.
+3. Compare behavior across documented revisions. Record unsupported hardware separately from host bugs.
+4. Evaluate independent CIC board improvements only after these tests are repeatable.
 
-Expand menu coverage and add replayable interaction traces. Assess a Windows host and a tested EXE installer separately. Study native compatibility using authorized test components. Hardware and phone integration are separate projects and require separate validation.
+A successful CPU test or desktop preview alone is insufficient for a firmware compatibility claim.
