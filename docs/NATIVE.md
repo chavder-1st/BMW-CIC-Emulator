@@ -2,6 +2,8 @@
 
 The target is the CIC High board with an SH7785 processor. The guest runs its own SH-4 instructions. A [BMW HMI developer's project history](https://mgsoftware.de/profil/hmi-entwicklung-bmw-ag) lists QNX and GNU C++ among the technologies used for head unit development. The language of every firmware component is unknown.
 
+The [offline lab](LAB.md) uses the same [AppKit window](../src/CIC/Window.mm) with a direct child process. The diagram below describes the standard host.
+
 ## Runtime boundaries
 
 ```mermaid

@@ -2,7 +2,7 @@
 
 A macOS host for **CIC High**. The C++17 client connects to a local [IDEmu](https://github.com/herrbimmer/IDEmu) process. The guest supplies the display and handles iDrive input. The window uses Objective-C++ and AppKit. The native build has no Swift target.
 
-**Development build.** You can test controller input offline without firmware. To see the BMW menus you need a prepared CIC environment in IDEmu. No BMW software, QNX image, IDEmu binary or QEMU executable is included. This project does not connect to a car.
+**Development build.** You can test controller input offline without firmware. The guest display requires a prepared CIC environment in IDEmu or compatible local inputs for the [offline lab](docs/LAB.md). No BMW software, QNX image, IDEmu binary or QEMU executable is included. This project does not connect to a car.
 
 ## Build and run
 
@@ -30,11 +30,15 @@ Open **Test controls** (**Tastentest**) to check buttons and the rotary dial loc
 | Menu, back, options | M, Esc, O |
 | Media, radio, phone, navigation | D, R, T, N |
 
+## Start an isolated guest
+
+Run `make lab` to build `dist/Chavder CIC Lab.app`. This separate app reads a private manifest and boots a disposable working copy using an external CIC machine. It shares the native window and controls with the standard host. See [local setup and requirements](docs/LAB.md).
+
 ## Verification
 
 | Command | What it checks |
 | --- | --- |
-| `make check` | Synthetic CIC API tests, service startup and shutdown, loader self-test, app build, signing and linked libraries |
+| `make check` | Synthetic API, service, lab, frame and loader tests, both app builds, signing and linked libraries |
 | `make review` | German and English window layouts, input test, guest selection and synthetic RGB display. Requires a graphical login. |
 | `./build/CICNative --check` | Read-only check of the local IDEmu service. Zero ready environments is a valid result. |
 | `make smoke CIC_QEMU=/absolute/path/to/bin/qemu-system-sh4` | Execute a small SH-4 program on an external QEMU with the CIC machine model. Synthetic RAM only. |

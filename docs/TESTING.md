@@ -1,6 +1,10 @@
 # Verification
 
-Use `make check` from the repository root. CI compiles for arm64, treats Swift warnings as errors, runs the same tests with and without optimization and assembles the Mac app. The graphical checks are separate and require a logged-in desktop.
+Use `make check` from the repository root for the [native host](NATIVE.md) and [offline lab](LAB.md). Run `make review` in a graphical session for synthetic window captures in `build/cic-review/`.
+
+## Legacy menu preview
+
+Use `make -f Makefile.preview check` to test the older preview. Its build compiles for arm64, treats Swift warnings as errors, runs the same tests with and without optimization and assembles the Mac app. The graphical checks are separate and require a logged-in desktop.
 
 | Suite | Coverage |
 | --- | --- |
@@ -9,9 +13,9 @@ Use `make check` from the repository root. CI compiles for arm64, treats Swift w
 | Session | Empty first launch, nested menu selection, audio and phone independence, configuration, install, relaunch and removal |
 | Repository | Offline URL validation, HTTP status, redirect handling and byte limits |
 
-## Native review
+## Preview review
 
-Run `make review` in a graphical session. The executable starts with an empty registry, captures its own display, then loads two examples from the checkout for this run only. It simulates a push, a dial drag, a sensor override and reset, an app switch, a parking interruption and a fault. It checks row traversal in both layouts. Inspect the resulting PNGs in `build/review/` before using them in documentation. The full workspace PNG uses the Mac backing scale. The display exports use explicit pixel sizes.
+Run `make -f Makefile.preview review` in a graphical session. The executable starts with an empty registry, captures its own display, then loads two examples from the checkout for this run only. It simulates a push, a dial drag, a sensor override and reset, an app switch, a parking interruption and a fault. It checks row traversal in both layouts. Inspect the resulting PNGs in `build/review/` before using them in documentation. The full workspace PNG uses the Mac backing scale. The display exports use explicit pixel sizes.
 
 The last test measures elapsed time around a model update and a synchronous AppKit draw. It alternates 50 home and 50 grid updates three times with the developer panel visible. This is a burst test. It excludes monitor presentation and does not measure video frame rate, input latency or head unit performance. The normal simulation advances in 100 ms steps. The initial local targets are a 95th percentile below 25 ms and less than 10 MiB of resident growth during the measured loop. These are review targets, not CI gates.
 

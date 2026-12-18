@@ -24,3 +24,8 @@ CICVER/
 CICVER.TXT
 swfl_*
 psdzdata/
+CIC-Lab/
+lab.json
+*.rgb
+qemu-system-sh4
+__pycache__/

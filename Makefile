@@ -3,17 +3,27 @@ CXX := xcrun clang++
 FLAGS := -std=c++17 -mmacosx-version-min=13.0 -O2 -Wall -Wextra -Werror -Isrc/CIC
 CLIENT := src/CIC/Client.cpp src/CIC/Json.mm src/CIC/Loopback.cpp
 HEADERS := src/CIC/Client.hpp src/CIC/Loopback.hpp src/CIC/Service.hpp
-DESKTOP := src/CIC/Desktop.mm src/CIC/Service.mm
+HEADERS += src/CIC/Window.hpp
+DESKTOP := src/CIC/Desktop.mm src/CIC/Service.mm src/CIC/Window.mm
+LAB := src/CIC/Lab.mm src/CIC/Window.mm src/CIC/LabFrame.cpp
+APPKIT := -framework AppKit -framework QuartzCore
 LIBS := -lcurl -framework Foundation
 APP := dist/Chavder CIC Native.app
-.PHONY: app test check review run doctor smoke
+.PHONY: app lab test check review run doctor smoke
 
 app: build/CICNative build/CIC.icns tools/bundle-native.sh src/CIC/Info.plist
 	sh tools/bundle-native.sh
 
+lab: build/CICLab build/CIC.icns tools/bundle-native.sh tools/cic-lab.py src/CIC/Info.plist
+	sh tools/bundle-native.sh lab
+
+build/CICLab: $(LAB) $(HEADERS) src/CIC/LabFrame.hpp
+	mkdir -p build
+	$(CXX) $(FLAGS) -fobjc-arc $(LAB) -framework Foundation $(APPKIT) -o $@
+
 build/CICNative: $(DESKTOP) $(CLIENT) $(HEADERS)
 	mkdir -p build
-	$(CXX) $(FLAGS) -fobjc-arc $(DESKTOP) $(CLIENT) $(LIBS) -framework AppKit -framework QuartzCore -o $@
+	$(CXX) $(FLAGS) -fobjc-arc $(DESKTOP) $(CLIENT) $(LIBS) $(APPKIT) -o $@
 
 build/CIC.icns: assets/CIC.png
 	mkdir -p build/CIC.iconset
@@ -35,7 +45,13 @@ build/cic-smoke: tools/cic-smoke.cpp
 	mkdir -p build
 	$(CXX) $(FLAGS) $< -o $@
 
-test: build/client-tests build/cic-smoke build/service-tests
+build/lab-frame-tests: tests/CIC/LabFrameTests.cpp src/CIC/LabFrame.cpp src/CIC/LabFrame.hpp $(HEADERS)
+	mkdir -p build
+	$(CXX) $(FLAGS) $< src/CIC/LabFrame.cpp -o $@
+
+test: build/client-tests build/cic-smoke build/service-tests build/lab-frame-tests
+	./build/lab-frame-tests
+	python3 -B tests/CIC/lab_runner.py
 	python3 -B tests/CIC/fixture.py build/client-tests
 	python3 -B tests/CIC/launch.py build/service-tests
 	./build/cic-smoke --self-test
@@ -43,20 +59,23 @@ test: build/client-tests build/cic-smoke build/service-tests
 smoke: build/cic-smoke
 	./build/cic-smoke "$(CIC_QEMU)"
 
-check: test app
+check: test app lab
 	plutil -lint src/CIC/Info.plist
 	sh -n tools/bundle-native.sh
 	codesign --verify --deep "$(APP)"
-	@if otool -L build/CICNative | grep -iq libswift; then echo 'Unexpected Swift dependency'; exit 1; fi
+	@if otool -L build/CICNative build/CICLab | grep -iq libswift; then echo 'Unexpected Swift dependency'; exit 1; fi
 
 run: app
 	open "$(APP)"
 
-review: $(DESKTOP) $(CLIENT) $(HEADERS) tests/CIC/Review.inc
+review: $(DESKTOP) $(CLIENT) $(HEADERS) $(LAB) tests/CIC/Review.inc tests/CIC/LabReview.inc tests/CIC/Capture.inc
 	mkdir -p build/cic-review
-	$(CXX) $(FLAGS) -fobjc-arc -DCIC_REVIEW $(DESKTOP) $(CLIENT) $(LIBS) -framework AppKit -framework QuartzCore -o build/cic-review/host
+	$(CXX) $(FLAGS) -fobjc-arc -DCIC_REVIEW $(DESKTOP) $(CLIENT) $(LIBS) $(APPKIT) -o build/cic-review/host
 	./build/cic-review/host -AppleLanguages '(de)'
 	./build/cic-review/host -AppleLanguages '(en)'
+	$(CXX) $(FLAGS) -fobjc-arc -DCIC_REVIEW $(LAB) -framework Foundation $(APPKIT) -o build/cic-review/lab
+	./build/cic-review/lab -AppleLanguages '(de)'
+	./build/cic-review/lab -AppleLanguages '(en)'
 
 doctor:
 	uname -m
