@@ -50,6 +50,8 @@ def backend(work, failure):
     # Require a full round trip before the GUI can request shutdown.
     send(PACKET.pack(b"RGB3", 43) + RGB[::-1])
     expect(b"\0")
+    # The desktop has closed its input by the time the final frame is flushed.
+    send(PACKET.pack(b"RGB3", 44) + RGB)
     (work / "stopped").touch()
     return 0
 

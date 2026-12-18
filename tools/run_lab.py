@@ -96,10 +96,7 @@ def launch(backend, desktop, images, cwd):
     reader, writer = os.pipe()
     guest = ui = None
     try:
-        try:
-            ui = subprocess.Popen(desktop, stdin=reader, stdout=subprocess.PIPE, cwd=cwd)
-        finally:
-            os.close(reader)
+        ui = subprocess.Popen(desktop, stdin=reader, stdout=subprocess.PIPE, cwd=cwd)
         with ui.stdout as controls:
             first = controls.read(1)
             if first != b"\xff":
@@ -126,8 +123,25 @@ def launch(backend, desktop, images, cwd):
                 if data == b"\0":
                     break
             guest.stdin.close()
-            return ui.wait(6) or guest.wait(12)
+            result = ui.wait(6)
+            if result:
+                return result
+            # Docker can still be forwarding the last frame when the window
+            # closes. Keep the read end alive and discard that tail on stop.
+            # POSIX children share our file status flags. SDL uses nonblocking I/O.
+            if os.name != "nt":
+                os.set_blocking(reader, True)
+            watchdog = threading.Timer(12, finish, args=(guest,))
+            watchdog.daemon = True
+            watchdog.start()
+            try:
+                while os.read(reader, 65536):
+                    pass
+                return guest.wait(3)
+            finally:
+                watchdog.cancel()
     finally:
+        os.close(reader)
         if writer is not None:
             os.close(writer)
         finish(guest)
