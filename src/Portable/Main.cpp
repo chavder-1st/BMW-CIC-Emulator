@@ -9,6 +9,21 @@ namespace {
 using namespace cic;
 using Clock=std::chrono::steady_clock;
 
+// Fit the same content in renderer pixels for drawing and window coordinates
+// for input. Letterbox margins should never trigger a control.
+Box fit(int w,int h,bool only) {
+    if(w<=0 || h<=0) return {0,0,0,0};
+    const int sw=only?width:Canvas::W, sh=only?height:Canvas::H;
+    const auto scale=std::min(w/double(sw),h/double(sh));
+    const int cw=static_cast<int>(std::lround(sw*scale)),ch=static_cast<int>(std::lround(sh*scale));
+    return {(w-cw)/2,(h-ch)/2,cw,ch};
+}
+
+int pointer(const Dashboard& ui,Box area,int x,int y) {
+    if(!area.contains(x,y)) return 0;
+    return ui.hit((x-area.x)*Canvas::W/area.w,(y-area.y)*Canvas::H/area.h);
+}
+
 struct Video {
     SDL_Window* window=nullptr;
     SDL_Renderer* renderer=nullptr;
@@ -36,17 +51,22 @@ struct Video {
         if(!renderer) throw std::runtime_error(SDL_GetError());
         texture=SDL_CreateTexture(renderer,SDL_PIXELFORMAT_RGB24,SDL_TEXTUREACCESS_STREAMING,Canvas::W,Canvas::H);
         if(!texture) throw std::runtime_error(SDL_GetError());
-        layout(false);
     }
-    void layout(bool fullScreen) {
-        if(SDL_RenderSetLogicalSize(renderer,fullScreen?width:Canvas::W,fullScreen?height:Canvas::H))
-            throw std::runtime_error(SDL_GetError());
+    int hit(const Dashboard& ui,int x,int y) const {
+        int w=0,h=0;
+        SDL_GetWindowSize(window,&w,&h);
+        return pointer(ui,fit(w,h,false),x,y);
     }
     void show(const Canvas& canvas,bool fullScreen) {
         SDL_Rect src{Canvas::display.x,Canvas::display.y,width,height};
+        int w=0,h=0;
+        if(SDL_GetRendererOutputSize(renderer,&w,&h)) throw std::runtime_error(SDL_GetError());
+        const auto box=fit(w,h,fullScreen);
+        if(!box.w || !box.h) return;
+        SDL_Rect dest{box.x,box.y,box.w,box.h};
         if(SDL_UpdateTexture(texture,nullptr,canvas.data(),Canvas::W*3) ||
            SDL_RenderClear(renderer) ||
-           SDL_RenderCopy(renderer,texture,fullScreen?&src:nullptr,nullptr))
+           SDL_RenderCopy(renderer,texture,fullScreen?&src:nullptr,&dest))
             throw std::runtime_error(SDL_GetError());
         SDL_RenderPresent(renderer);
     }
@@ -93,7 +113,6 @@ struct Application {
         if(SDL_SetWindowFullscreen(video.window,fullscreen?0:SDL_WINDOW_FULLSCREEN_DESKTOP)==0) {
             fullscreen=!fullscreen;
             hover=0;
-            video.layout(fullscreen);
         }
     }
     void refresh() {
@@ -184,13 +203,13 @@ struct Application {
                 action(amount>0?13:14);
             }
             if(e.type==SDL_MOUSEMOTION && !fullscreen) {
-                int hit=ui.hit(e.motion.x,e.motion.y);
+                int hit=video.hit(ui,e.motion.x,e.motion.y);
                 if(hover!=hit) { hover=hit; dirty=true; }
             }
             if(e.type==SDL_MOUSEBUTTONDOWN && e.button.button==SDL_BUTTON_LEFT) {
                 if(fullscreen) {
                     if(e.button.clicks==2) action(full);
-                } else action(ui.hit(e.button.x,e.button.y));
+                } else action(video.hit(ui,e.button.x,e.button.y));
             }
         }
     }
@@ -205,6 +224,19 @@ void selfTest(Application& app) {
     const Box whole{0,0,Canvas::W,Canvas::H};
     ui.view.save("cic-demo.png",whole);
     check(ui.hit(573,190)==row0);
+    check(pointer(ui,fit(1120,641,false),693,34)==save);
+    check(pointer(ui,fit(1120,641,false),170,526)==2);
+    check(pointer(ui,fit(1120,641,false),555,219)==row0+1);
+    check(pointer(ui,fit(0,0,false),0,0)==0);
+    for(const auto b:{fit(1920,1080,false),fit(1030,900,false),fit(2100,716,false)}) {
+        for(auto button:ui.buttons) {
+            const auto r=button.box;
+            check(pointer(ui,b,b.x+(r.x+r.w/2)*b.w/Canvas::W,
+                               b.y+(r.y+r.h/2)*b.h/Canvas::H)==button.action);
+        }
+        check(pointer(ui,b,b.x,b.y-1)==0);
+    }
+    check(fit(1920,1080,true).h==720);
     app.action(ui.hit(573,190+4*60));
     check(d.page==Demo::vehicle && d.value(2)=="36 km/h");
     app.render();
@@ -236,7 +268,6 @@ void selfTest(Application& app) {
     for(std::size_t i=0;i<frameBytes;i++) frame->rgb[i]=static_cast<char>(i%251);
     app.current.frame=frame;
     app.render();
-    app.video.layout(true);
     app.video.show(ui.view,true);
     for(int row=0;row<height;row++) {
         const auto offset=((row+Canvas::display.y)*Canvas::W+Canvas::display.x)*3;
@@ -244,6 +275,33 @@ void selfTest(Application& app) {
               std::string_view(frame->rgb.data()+row*width*3,width*3));
     }
     ui.view.save("cic-frame.png",Canvas::display);
+    // Exercise the real event loop, including a keyboard action between clicks.
+    app.current={};
+    app.demo=Demo{};
+    app.dirty=true;
+    const auto id=SDL_GetWindowID(app.video.window);
+    auto click=[&](int x,int y) {
+        SDL_Event e{};
+        e.type=SDL_MOUSEBUTTONDOWN;
+        e.button.windowID=id;
+        e.button.button=SDL_BUTTON_LEFT;
+        e.button.x=x;
+        e.button.y=y;
+        check(SDL_PushEvent(&e)==1);
+    };
+    click(547,321); // Navigation
+    SDL_Event enter{};
+    enter.type=SDL_KEYDOWN;
+    enter.key.windowID=id;
+    enter.key.keysym.sym=SDLK_RETURN; // Pause route
+    check(SDL_PushEvent(&enter)==1);
+    click(170,526); // Back
+    click(555,219); // Radio
+    SDL_Event quit{};
+    quit.type=SDL_QUIT;
+    check(SDL_PushEvent(&quit)==1);
+    app.run();
+    check(!d.driving && d.page==Demo::radio);
     std::cout<<"SDL desktop, selection, local controls and synthetic display passed.\n";
 }
 } // namespace

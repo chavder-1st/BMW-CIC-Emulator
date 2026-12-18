@@ -54,4 +54,4 @@ ctest --test-dir build/desktop -C Release --output-on-failure
 .\build\desktop\Release\chavder-cic.exe
 ```
 
-Tests use a temporary loopback peer and the SDL dummy display. They exercise RGB transfer, validation, connection states, input ordering, a busy guest, disconnect, demo menus and PNG export. They do not boot BMW software. Test screenshots live in the build tree. No guest files are required or distributed.
+Tests use a temporary loopback peer and the SDL dummy display. They exercise RGB transfer, validation, connection states, input ordering, a busy guest, disconnect, demo menus, pointer scaling, mixed keyboard and mouse input, and PNG export. They do not boot BMW software. Test screenshots live in the build tree. No guest files are required or distributed.
