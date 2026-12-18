@@ -1,0 +1,70 @@
+name: Desktop
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    name: CIC on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsdl2-dev libfreetype-dev libcurl4-openssl-dev libjson-c-dev libpng-dev fonts-dejavu-core
+      - name: macOS dependencies
+        if: runner.os == 'macOS'
+        run: |
+          brew install sdl2 freetype json-c libpng
+          echo "CMAKE_PREFIX_PATH=$(brew --prefix)" >> "$GITHUB_ENV"
+      - name: Windows dependencies
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          vcpkg install sdl2:x64-windows freetype:x64-windows json-c:x64-windows "curl[core,schannel]:x64-windows" libpng:x64-windows
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "CMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" >> $env:GITHUB_ENV
+      - name: Configure
+        run: cmake -S . -B build/desktop -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build/desktop --config Release --parallel 3
+      - name: Exercise local client, service and SDL window
+        run: ctest --test-dir build/desktop -C Release --output-on-failure
+      - name: Stage tested Linux or macOS executable
+        if: runner.os != 'Windows'
+        run: |
+          mkdir -p package
+          cp build/desktop/chavder-cic docs/DESKTOP.md THIRD_PARTY_NOTICES.md package/
+          tar -czf Chavder-CIC-${{ runner.os }}-${{ runner.arch }}.tar.gz -C package .
+      - name: Stage tested Windows executable and runtime dependencies
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory package, package/licenses | Out-Null
+          Copy-Item build/desktop/Release/chavder-cic.exe, build/desktop/Release/*.dll, docs/DESKTOP.md, THIRD_PARTY_NOTICES.md package/
+          Get-ChildItem "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows/share/*/copyright" | ForEach-Object {
+            Copy-Item $_.FullName "package/licenses/$($_.Directory.Name).txt"
+          }
+          if (!(Test-Path "package/licenses/sdl2.txt")) { throw "Missing dependency notices" }
+          Compress-Archive -Path package/* -DestinationPath Chavder-CIC-Windows-X64.zip
+      - name: Upload the tested desktop build
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        with:
+          name: Chavder-CIC-${{ runner.os }}-${{ runner.arch }}
+          path: Chavder-CIC-*.*
+          if-no-files-found: error
+          retention-days: 14

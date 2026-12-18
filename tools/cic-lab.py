@@ -115,37 +115,76 @@ def simulate_power(dial):
     return True
 
 
-class MessageIndicator:
-    """One local mailbox indicator, only after the guest subscribes to it."""
+LANGUAGES = {60: "en_GB", 61: "es_ES", 62: "fr_FR", 63: "de_DE"}
 
-    def __init__(self, dial):
+
+def change_language(dial, code):
+    """Acknowledge dispatch to the local emulator, not guest rendering."""
+    try:
+        from idemu import cic
+        dial.set_language(cic.language_code(LANGUAGES[code]))
+    except (ImportError, AttributeError, KeyError, TypeError, ValueError, OSError):
+        emit("lang-")
+    else:
+        emit(f"lang{code}")
+
+
+class GuestIndicator:
+    """One pending display change, only after the local guest subscribes."""
+
+    def __init__(self, dial, traffic=False):
         self.dial = dial
+        self.traffic = traffic
+        self.block = 0x40 if traffic else 0xed
+        self.properties = (0x450,) if traffic else (0xc51, 0xc75)
         self.registered = False
         self.pending = None
 
+    def unavailable(self):
+        self.pending = None
+        self.registered = False
+        if self.traffic:
+            emit("tp-")
+
     def request(self, active):
-        if not hasattr(self.dial, "_tel") or not hasattr(self.dial, "subs"):
-            return
+        if not callable(getattr(self.dial, "_tel", None)) or not isinstance(getattr(self.dial, "subs", None), dict):
+            return self.unavailable()
         if not self.registered:
             if not active:
+                if self.traffic:
+                    emit("tp0")
                 return
-            if not self.dial.send_cmd("t 000c0701000100000102ed01"):
-                return
+            try:
+                if not self.dial.send_cmd(f"t 000c0701000100000102{self.block:02x}01"):
+                    return self.unavailable()
+            except (AttributeError, TypeError, OSError):
+                return self.unavailable()
             self.registered = True
         self.pending = active
+        self.deadline = time.monotonic() + 12
 
     def update(self):
         if self.pending is None:
             return
-        requested = self.dial.subs.get((0xed, 1), set())
-        if {0xc51, 0xc75}.issubset(requested):
-            for property_id in (0xc51, 0xc75):
-                self.dial._tel(property_id, [int(self.pending)], fblock=0xed)
-            self.pending = None
+        if time.monotonic() >= self.deadline:
+            return self.unavailable()
+        requested = self.dial.subs.get((self.block, 1))
+        if not requested or not all(key in requested for key in self.properties):
+            return
+        value = int(self.pending)
+        try:
+            for key in self.properties:
+                self.dial._tel(key, [value], fblock=self.block)
+        except (AttributeError, TypeError, ValueError, OSError):
+            return self.unavailable()
+        self.pending = None
+        if self.traffic:
+            emit(f"tp{value}")
 
 
 def interact(work, child, dial, signals=None):
-    indicator = MessageIndicator(dial)
+    indicator = GuestIndicator(dial)
+    traffic = GuestIndicator(dial, traffic=True)
     power_sent = False
     previous = None
     status = b""
@@ -164,6 +203,10 @@ def interact(work, child, dial, signals=None):
                         emit("+power" if power_sent else "-power")
                     elif code in (26, 27):
                         indicator.request(code == 26)
+                    elif code in (56, 57):
+                        traffic.request(code == 56)
+                    elif code in LANGUAGES:
+                        change_language(dial, code)
                     elif not signals and code in (20, 21):
                         volts = 124 if code == 20 else 138
                         if dial.send_cmd("v " + str(volts)):
@@ -199,6 +242,7 @@ def interact(work, child, dial, signals=None):
             step = 6
             emit(step)
         indicator.update()
+        traffic.update()
         if signals:
             report = signals.report(status)
             if report != previous:

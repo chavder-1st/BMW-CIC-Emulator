@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Loopback.hpp"
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <vector>
@@ -9,7 +10,7 @@ namespace cic {
 
 constexpr unsigned short defaultPort = 8765;
 constexpr int width = 1280, height = 480;
-constexpr size_t frameBytes = width * height * 3;
+constexpr std::size_t frameBytes = width * height * 3;
 
 struct Catalog {
     std::vector<std::string> ready;

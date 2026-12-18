@@ -17,12 +17,10 @@
     [window setContentSize:NSMakeSize(1328,676)];
     [self reset:YES];
     [self capture:@"error"];
-    cic::Frame frame{1,std::string(cic::frameBytes,'\0')};
-    for (int y=0; y<cic::height; ++y)
-        for (int x=0; x<cic::width; ++x)
-            frame.rgb[3*(cic::width*y+x)+(y<cic::height/2 ? 0 : 2)] = static_cast<char>(255);
-    screen.frameImage = imageOf(frame);
-    if (!screen.frameImage) abort();
-    [screen setNeedsDisplay:YES];
-    [self capture:@"rgb"];
+    state.stringValue = tr(@"RGB-Test   ·   1280 × 480", @"RGB test   ·   1280 × 480");
+    state.textColor = color(0x75dfb1);
+    secondary.hidden = YES;
+    primary.title = tr(@"Trennen", @"Disconnect");
+    [self reviewDisplay:@"rgb"];
+    if (!secondary.hidden || !setup.hidden || !environments.hidden) abort();
 }

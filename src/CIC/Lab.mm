@@ -9,6 +9,10 @@
 @interface Lab : CICWindow {
     NSTask* engine;
     Bench* bench;
+    NSPopUpButton* language;
+    Key* traffic;
+    NSInteger languageCode;
+    BOOL trafficOn;
     NSTimeInterval lastTick;
     NSFileHandle *input, *status;
     NSTimer* timer;
@@ -27,6 +31,22 @@
 - (void)applicationDidFinishLaunching:(NSNotification*)notification {
     [self buildWindow:@"Chavder CIC Lab"];
     ((Key*)primary).accent = NO;
+    CGFloat width = NSWidth(window.contentView.bounds);
+    language = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(width-457,14,156,30) pullsDown:NO];
+    language.autoresizingMask = NSViewMinXMargin;
+    language.target = self;
+    language.action = @selector(changeLanguage:);
+    language.accessibilityLabel = tr(@"Sprache des CIC-Menüs", @"CIC menu language");
+    for (NSString* title in @[@"CIC · English", @"CIC · Español", @"CIC · Français", @"CIC · Deutsch"]) {
+        [language addItemWithTitle:title];
+        language.lastItem.tag = 59 + language.numberOfItems;
+    }
+    [window.contentView addSubview:language];
+    traffic = [Key buttonWithTitle:@"" target:self action:@selector(toggleTraffic:)];
+    traffic.frame = NSMakeRect(width-293,12,93,36);
+    traffic.autoresizingMask = NSViewMinXMargin;
+    traffic.font = [NSFont systemFontOfSize:13 weight:NSFontWeightSemibold];
+    [window.contentView addSubview:traffic];
     bench = [[Bench alloc] initWithFrame:NSMakeRect(24,60,NSWidth(window.contentView.bounds)-48,176)];
     bench.autoresizingMask = NSViewWidthSizable;
     [window.contentView addSubview:bench];
@@ -41,6 +61,23 @@
     timer = [NSTimer scheduledTimerWithTimeInterval:0.065 target:self selector:@selector(poll:) userInfo:nil repeats:YES];
     [self showWindow];
 #endif
+}
+
+- (void)enable:(BOOL)enabled {
+    [super enable:enabled];
+    traffic.enabled = language.enabled = enabled;
+}
+
+- (void)changeLanguage:(id)sender {
+    NSInteger code = language.selectedItem.tag;
+    if (code >= 60 && code <= 63 && [self sendByte:static_cast<uint8_t>(code)]) language.enabled = NO;
+    else [language selectItemWithTag:languageCode];
+}
+
+- (void)toggleTraffic:(id)sender {
+    if (![self sendByte:trafficOn ? 57 : 56]) return;
+    traffic.enabled = NO;
+    traffic.title = @"TP …";
 }
 
 - (void)error:(NSString*)msg {
@@ -59,6 +96,12 @@
 - (void)prepare {
     [bench reset];
     [self enable:NO];
+    languageCode = 63;
+    language.toolTip = language.accessibilityLabel;
+    [language selectItemWithTag:languageCode];
+    trafficOn = traffic.accent = NO;
+    traffic.title = tr(@"TP aus", @"TP off");
+    traffic.toolTip = tr(@"TP-Symbol für Verkehrsfunk simulieren", @"Simulate the traffic programme icon");
     primary.enabled = YES;
     primary.title = tr(@"Neu starten", @"Restart");
     screen.frameImage = nil;
@@ -114,6 +157,22 @@
 }
 
 - (void)event:(const std::string&)line {
+    if (line == "lang-" || (line.size() == 6 && line.rfind("lang6",0) == 0 && line[5] >= '0' && line[5] <= '3')) {
+        if (line == "lang-") language.toolTip = tr(@"CIC-Sprachwechsel nicht verfügbar", @"CIC language switch unavailable");
+        else languageCode = 60 + line[5] - '0';
+        [language selectItemWithTag:languageCode];
+        language.enabled = interactive && line != "lang-";
+        return;
+    }
+    if (line == "tp0" || line == "tp1" || line == "tp-") {
+        trafficOn = traffic.accent = line == "tp1";
+        traffic.title = line == "tp-" ? @"TP —" : trafficOn ? tr(@"TP an", @"TP on") : tr(@"TP aus", @"TP off");
+        traffic.toolTip = line == "tp-" ? tr(@"TP-Symbol nicht verfügbar. Klicken zum Wiederholen.",
+                                              @"TP icon unavailable. Click to retry.") :
+                                         tr(@"TP-Symbol für Verkehrsfunk simulieren", @"Simulate the traffic programme icon");
+        traffic.enabled = interactive;
+        return;
+    }
     if (!line.empty() && (line[0] == 'v' || line[0] == '@' || line[0] == '+' || line[0] == '-')) { [bench report:line]; return; }
     const std::string prefix = "/private/tmp/chavder-cic-";
     if (!display && line.rfind(prefix,0) == 0 && line.size() > prefix.size() && line.size() < 96 &&
@@ -188,9 +247,11 @@
     [self sendByte:static_cast<uint8_t>(button)];
 }
 
-- (void)sendByte:(uint8_t)c {
-    if (!interactive || !engine.running || restarting) return;
-    if (write(input.fileDescriptor,&c,1) != 1 && errno != EAGAIN) [self enable:NO];
+- (BOOL)sendByte:(uint8_t)c {
+    if (!interactive || !engine.running || restarting) return NO;
+    if (write(input.fileDescriptor,&c,1) == 1) return YES;
+    if (errno != EAGAIN) [self enable:NO];
+    return NO;
 }
 
 - (void)applicationWillTerminate:(NSNotification*)notification {

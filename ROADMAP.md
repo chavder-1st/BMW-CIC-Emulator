@@ -2,6 +2,11 @@
 
 This repository targets CIC High only. Keep NBT and later head units in separate repositories. Keep phone projection and in-vehicle software separate from the desktop host.
 
+## Desktop builds
+
+- Keep controller, frame validation and transport behavior shared between the CMake desktop and Mac clients.
+- Exercise synthetic inputs on Windows, Linux and macOS. Track real guest and hardware behavior separately.
+
 ## Native host
 
 - Build the C++17 host with a thin Objective-C++ Mac interface. Keep Swift out of the native target.

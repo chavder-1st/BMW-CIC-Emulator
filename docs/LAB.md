@@ -34,6 +34,12 @@ Open `dist/Chavder CIC Lab.app`. Opening this app starts a guest immediately. Th
 
 **Restart** discards the working copy and starts from the original inputs again. Quitting signals the launcher to stop the guest and remove its working directory. Startup times out after five minutes. If the guest stops, check the manifest, the Python runtime, the board and the two prepared images. The guest supplies the menus. Missing peripheral devices, storage and vehicle services can limit the available options.
 
+## Guest display
+
+After iDrive is ready, use the footer to request English, Spanish, French or German from the guest. The selected language resets to German on restart. The TP button requests the traffic programme icon from a compatible virtual radio. A dash means the request was unavailable or timed out. These controls reflect requests, so check the guest itself to confirm a change. There is no live radio reception.
+
+Press Command + S to save the guest image as a 1280 × 480 PNG. Shift + Command + F or a double-click on the display switches to a display-only view. Press Esc to return. Keep screenshots outside the checkout.
+
 ## Local instruments
 
 The lab window keeps the guest display above a separate test panel. Each tab has a different scope.

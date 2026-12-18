@@ -1,5 +1,9 @@
 # Platform and rights
 
+## Portable desktop
+
+The portable desktop links to SDL2, libcurl, json-c, FreeType and libpng. It uses locally installed fonts. Windows workflow packages include the dependency notices from vcpkg under `licenses/`. The Linux and macOS archives use system or package manager libraries. The demo screenshot uses synthetic data rendered by this project.
+
 ## Native host
 
 The C++ client uses macOS system libraries including libcurl, AppKit and Foundation. The app icon reuses original project artwork. IDEmu and QEMU run separately. No third-party source or runtime is bundled. Review the [IDEmu notice](https://github.com/herrbimmer/IDEmu/blob/v0.2.0/NOTICE) and [terms](https://github.com/herrbimmer/IDEmu/blob/v0.2.0/LICENSE) for the external software and its separately licensed QEMU pieces. No BMW or QNX software or rights are provided.

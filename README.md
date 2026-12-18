@@ -1,10 +1,20 @@
-# Chavder CIC Native
+# Chavder CIC
+
+[![Desktop](https://github.com/chavder-1st/BMW-CIC-Emulator/actions/workflows/desktop.yml/badge.svg)](https://github.com/chavder-1st/BMW-CIC-Emulator/actions/workflows/desktop.yml)
+
+## Windows, Linux and macOS
+
+**[Get started with Chavder CIC Desktop](docs/DESKTOP.md)**. The portable C++17 app has an interactive offline demo, a local IDEmu client, iDrive controls, full screen and PNG export. Choose a [tested build](https://github.com/chavder-1st/BMW-CIC-Emulator/actions/workflows/desktop.yml) or build with CMake. The demo needs no guest software.
+
+![Desktop running the offline demo with synthetic data](docs/desktop-demo.png)
+
+## Native macOS host
 
 A macOS host for **CIC High**. The C++17 client connects to a local [IDEmu](https://github.com/herrbimmer/IDEmu) process. The guest supplies the display and handles iDrive input. The window uses Objective-C++ and AppKit. The native build has no Swift target.
 
 **Development build.** You can test controller input offline without firmware. The guest display requires a prepared CIC environment in IDEmu or compatible local inputs for the [offline lab](docs/LAB.md). No BMW software, QNX image, IDEmu binary or QEMU executable is included. This project does not connect to a car.
 
-## Build and run
+## Build and run on macOS
 
 On macOS with the Apple command line tools and Python 3 for the test fixture, run the following in the repository root. The deployment target is macOS 13. Development testing is on Apple silicon.
 
@@ -29,6 +39,8 @@ Open **Test controls** (**Tastentest**) to check buttons and the rotary dial loc
 | Tilt | ← / → or Shift with ↑ / ↓ |
 | Menu, back, options | M, Esc, O |
 | Media, radio, phone, navigation | D, R, T, N |
+| Save display | Command + S when a guest frame is available |
+| Display only | Shift + Command + F or double-click the display. Esc to leave. |
 
 ## Start an isolated guest
 

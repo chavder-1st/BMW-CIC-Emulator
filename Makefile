@@ -7,7 +7,7 @@ HEADERS += src/CIC/Window.hpp
 LAB_HEADERS := src/CIC/LabFrame.hpp src/CIC/Bench.hpp src/CIC/LabServices.hpp
 DESKTOP := src/CIC/Desktop.mm src/CIC/Service.mm src/CIC/Window.mm
 LAB := src/CIC/Lab.mm src/CIC/Bench.mm src/CIC/Window.mm src/CIC/LabFrame.cpp
-APPKIT := -framework AppKit -framework QuartzCore
+APPKIT := -framework UniformTypeIdentifiers -framework AppKit -framework QuartzCore
 LIBS := -lcurl -framework Foundation
 APP := dist/Chavder CIC Native.app
 .PHONY: app lab test check review run doctor smoke
@@ -34,7 +34,7 @@ build/CIC.icns: assets/CIC.png
 	done
 	iconutil -c icns build/CIC.iconset -o $@
 
-build/client-tests: tests/CIC/ClientTests.mm $(CLIENT) $(HEADERS)
+build/client-tests: tests/CIC/ClientTests.mm tests/CIC/ClientTests.cpp $(CLIENT) $(HEADERS)
 	mkdir -p build
 	$(CXX) $(FLAGS) -fobjc-arc $< $(CLIENT) $(LIBS) -o $@
 
