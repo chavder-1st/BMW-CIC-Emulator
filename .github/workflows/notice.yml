@@ -20,7 +20,7 @@ on:
 permissions: {}
 
 jobs:
-  publish:
+  propose:
     if: >-
       github.repository == 'chavder-1st/BMW-CIC-Emulator' &&
       github.ref == 'refs/heads/main' &&
@@ -30,9 +30,10 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - name: Verify the release and publish only the desktop notice
+      - name: Verify the release and propose a desktop notice
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -77,7 +78,7 @@ jobs:
           esac
 
           file=updates/desktop.txt
-          [[ -f "$file" && ! -L "$file" && ! -L updates ]]
+          [[ -f "$file" && ! -L "$file" && ! -L updates ]] || { echo "Invalid notice path."; exit 1; }
           git ls-files --error-unmatch -- "$file" >/dev/null
           printf '%s\n' "$notice" > "$file"
           git add -- "$file"
@@ -88,4 +89,19 @@ jobs:
           git -c user.name='github-actions[bot]' \
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
               commit --only -m "Set desktop notice to $notice" -- "$file"
-          git push origin HEAD:refs/heads/main
+          # Each dispatch owns a fresh branch. Only a pull request merge changes the live file.
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ ]] || { echo "Invalid workflow run ID."; exit 1; }
+          branch="notice/desktop-$GITHUB_RUN_ID"
+          git push origin "HEAD:refs/heads/$branch"
+          compare="https://github.com/$GITHUB_REPOSITORY/compare/main...$branch?expand=1"
+          title="Set desktop notice to $notice"
+          body="Change only updates/desktop.txt to \`$notice\` after the required checks pass. The current notice stays active until merge."
+          if pr=$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
+                --title "$title" --body "$body"); then
+            echo "Pull request opened. Approve the workflow runs on the pull request if GitHub asks."
+            printf 'Review [the notice pull request](%s). Approve pending checks if prompted.\n' "$pr" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::Automatic pull request creation failed. Open the comparison link in the job summary."
+            printf '[Create the pull request](%s) or review the existing proposal.\n' "$compare" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "The notice stays unchanged until the pull request passes all required checks and merges into main." >> "$GITHUB_STEP_SUMMARY"
