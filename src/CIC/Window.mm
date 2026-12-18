@@ -1,4 +1,5 @@
 #import "Window.hpp"
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
 using cic::Input;
 
@@ -20,6 +21,7 @@ NSTextField* label(CGFloat size, NSFontWeight weight, int rgb, NSString* title) 
 }
 
 NSImage* imageOf(const cic::Frame& frame) {
+    if (frame.rgb.size() != cic::frameBytes) return nil;
     NSBitmapImageRep* bitmap = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:nullptr
         pixelsWide:cic::width pixelsHigh:cic::height bitsPerSample:8 samplesPerPixel:3
         hasAlpha:NO isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:cic::width*3 bitsPerPixel:24];
@@ -62,6 +64,22 @@ NSImage* imageOf(const cic::Frame& frame) {
 // can replace it. There are no host-rendered BMW menus.
 
 @implementation Panel
+- (void)setFrameImage:(NSImage*)image {
+    BOOL changed = (_frameImage != nil) != (image != nil);
+    _frameImage = image;
+    if (changed && self.frameAvailabilityChanged) self.frameAvailabilityChanged(image != nil);
+}
+
+// Use the original RGB representation, independent of window size and Retina scale.
+- (NSData*)displayPNG {
+    for (NSImageRep* rep in _frameImage.representations) {
+        if ([rep isKindOfClass:NSBitmapImageRep.class] && rep.pixelsWide == cic::width &&
+            rep.pixelsHigh == cic::height)
+            return [(NSBitmapImageRep*)rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
+    }
+    return nil;
+}
+
 - (BOOL)isFlipped { return YES; }
 - (void)drawRect:(NSRect)dirty {
     NSRect b = self.bounds;
@@ -110,26 +128,106 @@ NSImage* imageOf(const cic::Frame& frame) {
 }
 @end
 
-@implementation CICWindow
+@implementation CICWindow {
+    NSButton *saveDisplay, *focusDisplay;
+    NSArray<NSView*>* hiddenForDisplay;
+    BOOL openedFullScreen;
+}
+- (CGFloat)extraHeight { return 0; }
+
+- (BOOL)validateMenuItem:(NSMenuItem*)item {
+    if (item.action == @selector(toggleDisplay:))
+        item.state = hiddenForDisplay ? NSControlStateValueOn : NSControlStateValueOff;
+    else if (item.action != @selector(saveDisplay:)) return YES;
+    return screen.frameImage && !window.attachedSheet;
+}
+
+- (void)saveDisplay:(id)sender {
+    if (!screen.frameImage || window.attachedSheet) return;
+    // Freeze the frame before the user chooses a destination. The guest keeps running.
+    NSData* png = [screen displayPNG];
+    if (!png) {
+        NSAlert* error = [NSAlert new];
+        error.messageText = tr(@"Das Displaybild konnte nicht erstellt werden.", @"Could not capture the display.");
+        [error beginSheetModalForWindow:window completionHandler:nil];
+        return;
+    }
+    NSSavePanel* panel = [NSSavePanel savePanel];
+    panel.allowedContentTypes = @[UTTypePNG];
+    panel.canCreateDirectories = YES;
+    NSDateFormatter* stamp = [NSDateFormatter new];
+    stamp.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
+    stamp.dateFormat = @"yyyy-MM-dd_HH-mm-ss";
+    panel.nameFieldStringValue = [NSString stringWithFormat:@"CIC-%@.png", [stamp stringFromDate:NSDate.date]];
+    [panel beginSheetModalForWindow:window completionHandler:^(NSModalResponse result) {
+        if (result != NSModalResponseOK) return;
+        NSError* error = nil;
+        if (![png writeToURL:panel.URL options:NSDataWritingAtomic error:&error])
+            [[NSAlert alertWithError:error] beginSheetModalForWindow:self->window completionHandler:nil];
+    }];
+}
+
+- (void)setDisplayOnly:(BOOL)enabled {
+    if (enabled == (hiddenForDisplay != nil)) return;
+    if (enabled) {
+        if (!screen.frameImage) return;
+        NSMutableArray<NSView*>* views = [NSMutableArray new];
+        for (NSView* view in window.contentView.subviews) {
+            if (view == screen || view.hidden) continue;
+            [views addObject:view];
+            view.hidden = YES;
+        }
+        hiddenForDisplay = views;
+    } else {
+        for (NSView* view in hiddenForDisplay) view.hidden = NO;
+        hiddenForDisplay = nil;
+        openedFullScreen = NO;
+    }
+    screen.layer.cornerRadius = enabled ? 0 : 12;
+    [self layoutControls];
+}
+
+- (void)toggleDisplay:(id)sender {
+    if (!screen.frameImage || window.attachedSheet) return;
+    BOOL entering = !hiddenForDisplay;
+    BOOL changeFullScreen = entering ? !(window.styleMask & NSWindowStyleMaskFullScreen) : openedFullScreen;
+    [self setDisplayOnly:entering];
+    openedFullScreen = entering && changeFullScreen;
+    if (changeFullScreen) [window toggleFullScreen:nil];
+}
+
+- (void)windowWillExitFullScreen:(NSNotification*)notification { [self setDisplayOnly:NO]; }
+- (void)windowDidFailToEnterFullScreen:(NSWindow*)sender { [self setDisplayOnly:NO]; }
+
 - (void)buildWindow:(NSString*)title {
+    const CGFloat extra = self.extraHeight;
     [NSApp setAppearance:[NSAppearance appearanceNamed:NSAppearanceNameDarkAqua]];
     NSMenu* menu = [NSMenu new];
     NSMenuItem* app = [menu addItemWithTitle:@"" action:nil keyEquivalent:@""];
     app.submenu = [NSMenu new];
     [app.submenu addItemWithTitle:tr(@"Beenden", @"Quit") action:@selector(terminate:) keyEquivalent:@"q"];
+    NSMenuItem* display = [menu addItemWithTitle:@"Display" action:nil keyEquivalent:@""];
+    display.submenu = [[NSMenu alloc] initWithTitle:@"Display"];
+    NSString* saveTitle = tr(@"Display sichern …", @"Save display…");
+    NSString* focusTitle = tr(@"Nur Display", @"Display only");
+    [display.submenu addItemWithTitle:saveTitle action:@selector(saveDisplay:) keyEquivalent:@"s"].target = self;
+    NSMenuItem* focus = [display.submenu addItemWithTitle:focusTitle action:@selector(toggleDisplay:) keyEquivalent:@"f"];
+    focus.target = self;
+    focus.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagShift;
     NSApp.mainMenu = menu;
-    window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,1064,592)
+    window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,1064,592+extra)
         styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable |
             NSWindowStyleMaskResizable backing:NSBackingStoreBuffered defer:NO];
     window.delegate = self;
+    window.collectionBehavior |= NSWindowCollectionBehaviorFullScreenPrimary;
     window.title = title;
     window.releasedWhenClosed = NO;
-    window.contentMinSize = NSMakeSize(920, 538);
+    window.contentMinSize = NSMakeSize(920, 538+extra);
     window.backgroundColor = color(0x101217);
     window.contentView = [[Background alloc] initWithFrame:window.contentView.bounds];
     auto add = ^(NSView* view) { [window.contentView addSubview:view]; };
     NSTextField* brand = label(18,NSFontWeightSemibold,0xf6f7fa,title);
-    brand.frame = NSMakeRect(26,546,170,26);
+    brand.frame = NSMakeRect(26,546+extra,170,26);
     brand.autoresizingMask = NSViewMinYMargin;
     add(brand);
     state = label(13,NSFontWeightMedium,0xb7c7d7,@"");
@@ -139,7 +237,29 @@ NSImage* imageOf(const cic::Frame& frame) {
     screen.wantsLayer = YES;
     screen.layer.cornerRadius = 12;
     screen.layer.masksToBounds = YES;
+    NSClickGestureRecognizer* focusGesture = [[NSClickGestureRecognizer alloc]
+        initWithTarget:self action:@selector(toggleDisplay:)];
+    focusGesture.numberOfClicksRequired = 2;
+    [screen addGestureRecognizer:focusGesture];
     add(screen);
+    saveDisplay = [Key buttonWithTitle:saveTitle target:self action:@selector(saveDisplay:)];
+    focusDisplay = [Key buttonWithTitle:focusTitle target:self action:@selector(toggleDisplay:)];
+    saveDisplay.toolTip = tr(@"⌘S   Als PNG sichern (1280 × 480)", @"⌘S   Save PNG (1280 × 480)");
+    focusDisplay.toolTip = tr(@"⇧⌘F oder Doppelklick aufs Display. Esc zum Verlassen.",
+                              @"⇧⌘F or double-click the display. Esc to exit.");
+    for (NSButton* button in @[saveDisplay,focusDisplay]) {
+        button.font = [NSFont systemFontOfSize:12 weight:NSFontWeightSemibold];
+        button.hidden = YES;
+        add(button);
+    }
+    __weak CICWindow* weakSelf = self;
+    screen.frameAvailabilityChanged = ^(BOOL available) {
+        CICWindow* owner = weakSelf;
+        if (!owner) return;
+        if (!available) [owner setDisplayOnly:NO];
+        owner->saveDisplay.hidden = owner->focusDisplay.hidden = !available;
+        [owner layoutControls];
+    };
     primary = [Key buttonWithTitle:@"" target:self action:@selector(action:)];
     ((Key*)primary).accent = YES;
     primary.font = [NSFont systemFontOfSize:14 weight:NSFontWeightSemibold];
@@ -171,9 +291,14 @@ NSImage* imageOf(const cic::Frame& frame) {
     else [NSApp activateIgnoringOtherApps:YES];
     [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown|NSEventMaskScrollWheel
         handler:^NSEvent*(NSEvent* event) {
-            if (event.window != self->window || !self->interactive ||
+            if (event.window != self->window || self->window.attachedSheet ||
                 (event.modifierFlags & (NSEventModifierFlagCommand|NSEventModifierFlagOption|NSEventModifierFlagControl)))
                 return event;
+            if (self->hiddenForDisplay && event.type == NSEventTypeKeyDown && event.keyCode == 53) {
+                [self toggleDisplay:nil];
+                return nil;
+            }
+            if (!self->interactive) return event;
             if (event.type == NSEventTypeScrollWheel) {
                 if (event.momentumPhase != NSEventPhaseNone) return nil;
                 self->wheel += event.scrollingDeltaY;
@@ -209,10 +334,20 @@ NSImage* imageOf(const cic::Frame& frame) {
 - (void)layoutControls {
     if (!controls.count) return;
     NSSize s = window.contentView.bounds.size;
-    CGFloat w = floor(MIN(s.width-48, (s.height-196)*8/3));
+    if (hiddenForDisplay) {
+        CGFloat scale = MIN(s.width/cic::width,s.height/cic::height);
+        CGFloat w = floor(scale*cic::width), h = floor(scale*cic::height);
+        screen.frame = NSMakeRect(floor((s.width-w)/2),floor((s.height-h)/2),w,h);
+        return;
+    }
+    const CGFloat extra = self.extraHeight;
+    CGFloat w = floor(MIN(s.width-48, (s.height-196-extra)*8/3));
     CGFloat h = floor(w*3/8);
-    screen.frame = NSMakeRect(floor((s.width-w)/2), 128+floor((s.height-196-h)/2), w, h);
-    state.frame = NSMakeRect(212,s.height-43,s.width-240,24);
+    screen.frame = NSMakeRect(floor((s.width-w)/2), 128+extra+floor((s.height-196-extra-h)/2), w, h);
+    saveDisplay.frame = NSMakeRect(208,s.height-47,142,32);
+    focusDisplay.frame = NSMakeRect(350,s.height-47,110,32);
+    CGFloat start = screen.frameImage ? 474 : 212;
+    state.frame = NSMakeRect(start,s.height-43,s.width-start-28,24);
     primary.frame = NSMakeRect(s.width-187,10,166,40);
     const int order[] = {1,2,3,4,5,6,7, 11,9,10,12, 13,8,14};
     CGFloat unit = (s.width-74)/10.5, x = 22;
@@ -220,7 +355,7 @@ NSImage* imageOf(const cic::Frame& frame) {
         NSButton* button = controls[idNumber-1];
         if (idNumber == 11 || idNumber == 13) x += 15;
         CGFloat width = unit*(idNumber <= 7 ? 1 : .5);
-        button.frame = NSMakeRect(round(x), 67, round(width), 34);
+        button.frame = NSMakeRect(round(x), 67+extra, round(width), 34);
         x += width;
     }
 }

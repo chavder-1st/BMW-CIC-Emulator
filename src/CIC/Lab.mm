@@ -1,5 +1,6 @@
 #import "Window.hpp"
 #include "LabFrame.hpp"
+#import "Bench.hpp"
 #include <fcntl.h>
 #include <signal.h>
 #include <unistd.h>
@@ -7,6 +8,12 @@
 // This target owns one disposable guest. It never contacts an IDEmu service.
 @interface Lab : CICWindow {
     NSTask* engine;
+    Bench* bench;
+    NSPopUpButton* language;
+    Key* traffic;
+    NSInteger languageCode;
+    BOOL trafficOn;
+    NSTimeInterval lastTick;
     NSFileHandle *input, *status;
     NSTimer* timer;
     NSString* display;
@@ -19,9 +26,33 @@
 @end
 
 @implementation Lab
+- (CGFloat)extraHeight { return 188; }
+
 - (void)applicationDidFinishLaunching:(NSNotification*)notification {
     [self buildWindow:@"Chavder CIC Lab"];
     ((Key*)primary).accent = NO;
+    CGFloat width = NSWidth(window.contentView.bounds);
+    language = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(width-457,14,156,30) pullsDown:NO];
+    language.autoresizingMask = NSViewMinXMargin;
+    language.target = self;
+    language.action = @selector(changeLanguage:);
+    language.accessibilityLabel = tr(@"Sprache des CIC-Menüs", @"CIC menu language");
+    for (NSString* title in @[@"CIC · English", @"CIC · Español", @"CIC · Français", @"CIC · Deutsch"]) {
+        [language addItemWithTitle:title];
+        language.lastItem.tag = 59 + language.numberOfItems;
+    }
+    [window.contentView addSubview:language];
+    traffic = [Key buttonWithTitle:@"" target:self action:@selector(toggleTraffic:)];
+    traffic.frame = NSMakeRect(width-293,12,93,36);
+    traffic.autoresizingMask = NSViewMinXMargin;
+    traffic.font = [NSFont systemFontOfSize:13 weight:NSFontWeightSemibold];
+    [window.contentView addSubview:traffic];
+    bench = [[Bench alloc] initWithFrame:NSMakeRect(24,60,NSWidth(window.contentView.bounds)-48,176)];
+    bench.autoresizingMask = NSViewWidthSizable;
+    [window.contentView addSubview:bench];
+    __weak Lab* weakSelf = self;
+    bench.sendCommand = ^(uint8_t command) { [weakSelf sendByte:command]; };
+    lastTick = NSProcessInfo.processInfo.systemUptime;
 #ifdef CIC_REVIEW
     [self review];
     [NSApp terminate:nil];
@@ -32,8 +63,26 @@
 #endif
 }
 
+- (void)enable:(BOOL)enabled {
+    [super enable:enabled];
+    traffic.enabled = language.enabled = enabled;
+}
+
+- (void)changeLanguage:(id)sender {
+    NSInteger code = language.selectedItem.tag;
+    if (code >= 60 && code <= 63 && [self sendByte:static_cast<uint8_t>(code)]) language.enabled = NO;
+    else [language selectItemWithTag:languageCode];
+}
+
+- (void)toggleTraffic:(id)sender {
+    if (![self sendByte:trafficOn ? 57 : 56]) return;
+    traffic.enabled = NO;
+    traffic.title = @"TP …";
+}
+
 - (void)error:(NSString*)msg {
     failed = YES;
+    bench.ready = NO;
     [self enable:NO];
     state.stringValue = tr(@"Offline    ·    Angehalten", @"Offline    ·    Stopped");
     screen.frameImage = nil;
@@ -45,7 +94,14 @@
 }
 
 - (void)prepare {
+    [bench reset];
     [self enable:NO];
+    languageCode = 63;
+    language.toolTip = language.accessibilityLabel;
+    [language selectItemWithTag:languageCode];
+    trafficOn = traffic.accent = NO;
+    traffic.title = tr(@"TP aus", @"TP off");
+    traffic.toolTip = tr(@"TP-Symbol für Verkehrsfunk simulieren", @"Simulate the traffic programme icon");
     primary.enabled = YES;
     primary.title = tr(@"Neu starten", @"Restart");
     screen.frameImage = nil;
@@ -101,6 +157,23 @@
 }
 
 - (void)event:(const std::string&)line {
+    if (line == "lang-" || (line.size() == 6 && line.rfind("lang6",0) == 0 && line[5] >= '0' && line[5] <= '3')) {
+        if (line == "lang-") language.toolTip = tr(@"CIC-Sprachwechsel nicht verfügbar", @"CIC language switch unavailable");
+        else languageCode = 60 + line[5] - '0';
+        [language selectItemWithTag:languageCode];
+        language.enabled = interactive && line != "lang-";
+        return;
+    }
+    if (line == "tp0" || line == "tp1" || line == "tp-") {
+        trafficOn = traffic.accent = line == "tp1";
+        traffic.title = line == "tp-" ? @"TP —" : trafficOn ? tr(@"TP an", @"TP on") : tr(@"TP aus", @"TP off");
+        traffic.toolTip = line == "tp-" ? tr(@"TP-Symbol nicht verfügbar. Klicken zum Wiederholen.",
+                                              @"TP icon unavailable. Click to retry.") :
+                                         tr(@"TP-Symbol für Verkehrsfunk simulieren", @"Simulate the traffic programme icon");
+        traffic.enabled = interactive;
+        return;
+    }
+    if (!line.empty() && (line[0] == 'v' || line[0] == '@' || line[0] == '+' || line[0] == '-')) { [bench report:line]; return; }
     const std::string prefix = "/private/tmp/chavder-cic-";
     if (!display && line.rfind(prefix,0) == 0 && line.size() > prefix.size() && line.size() < 96 &&
         line.find_first_not_of("abcdefghijklmnopqrstuvwxyz_0123456789",prefix.size()) == std::string::npos) {
@@ -119,6 +192,12 @@
 }
 
 - (void)poll:(NSTimer*)unused {
+    const NSTimeInterval now = NSProcessInfo.processInfo.systemUptime;
+    if (now - lastTick >= 1.0) {
+        [bench tick];
+        lastTick += floor(now - lastTick);
+    }
+    bench.ready = interactive && !restarting;
     if (!engine) return;
     if (restarting) {
         if (!engine.running) [self boot];
@@ -165,8 +244,14 @@
 
 - (void)input:(cic::Input)button {
     if (!interactive || !engine.running) return;
-    const uint8_t c = static_cast<uint8_t>(button);
-    if (write(input.fileDescriptor,&c,1) != 1 && errno != EAGAIN) [self enable:NO];
+    [self sendByte:static_cast<uint8_t>(button)];
+}
+
+- (BOOL)sendByte:(uint8_t)c {
+    if (!interactive || !engine.running || restarting) return NO;
+    if (write(input.fileDescriptor,&c,1) == 1) return YES;
+    if (errno != EAGAIN) [self enable:NO];
+    return NO;
 }
 
 - (void)applicationWillTerminate:(NSNotification*)notification {

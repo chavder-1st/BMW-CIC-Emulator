@@ -13,14 +13,16 @@ NSImage* imageOf(const cic::Frame& frame);
 @end
 
 @interface Panel : NSView
-@property NSImage* frameImage;
+@property (nonatomic, strong) NSImage* frameImage;
+@property (copy) void (^frameAvailabilityChanged)(BOOL);
+- (NSData*)displayPNG;
 @property (copy) NSString* headline;
 @property (copy) NSString* hint;
 @property NSInteger ticks;
 @end
 
 // Both applications share the display, rotary dial and keyboard mapping.
-@interface CICWindow : NSObject <NSApplicationDelegate, NSWindowDelegate> {
+@interface CICWindow : NSObject <NSApplicationDelegate, NSWindowDelegate, NSMenuItemValidation> {
     NSWindow* window;
     Panel* screen;
     NSTextField* state;
@@ -31,7 +33,9 @@ NSImage* imageOf(const cic::Frame& frame);
 }
 - (void)buildWindow:(NSString*)title;
 - (void)showWindow;
+- (CGFloat)extraHeight;
 - (void)layoutControls;
+- (void)setDisplayOnly:(BOOL)enabled;
 - (void)enable:(BOOL)enabled;
 - (void)input:(cic::Input)command;
 - (void)action:(id)sender;

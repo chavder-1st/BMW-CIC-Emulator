@@ -4,9 +4,10 @@ FLAGS := -std=c++17 -mmacosx-version-min=13.0 -O2 -Wall -Wextra -Werror -Isrc/CI
 CLIENT := src/CIC/Client.cpp src/CIC/Json.mm src/CIC/Loopback.cpp
 HEADERS := src/CIC/Client.hpp src/CIC/Loopback.hpp src/CIC/Service.hpp
 HEADERS += src/CIC/Window.hpp
+LAB_HEADERS := src/CIC/LabFrame.hpp src/CIC/Bench.hpp src/CIC/LabServices.hpp
 DESKTOP := src/CIC/Desktop.mm src/CIC/Service.mm src/CIC/Window.mm
-LAB := src/CIC/Lab.mm src/CIC/Window.mm src/CIC/LabFrame.cpp
-APPKIT := -framework AppKit -framework QuartzCore
+LAB := src/CIC/Lab.mm src/CIC/Bench.mm src/CIC/Window.mm src/CIC/LabFrame.cpp
+APPKIT := -framework UniformTypeIdentifiers -framework AppKit -framework QuartzCore
 LIBS := -lcurl -framework Foundation
 APP := dist/Chavder CIC Native.app
 .PHONY: app lab test check review run doctor smoke
@@ -14,12 +15,12 @@ APP := dist/Chavder CIC Native.app
 app: build/CICNative build/CIC.icns tools/bundle-native.sh src/CIC/Info.plist
 	sh tools/bundle-native.sh
 
-lab: build/CICLab build/CIC.icns tools/bundle-native.sh tools/cic-lab.py src/CIC/Info.plist
+lab: build/CICLab build/CIC.icns tools/bundle-native.sh tools/cic-lab.py tools/cic_signals.py src/CIC/Info.plist
 	sh tools/bundle-native.sh lab
 
-build/CICLab: $(LAB) $(HEADERS) src/CIC/LabFrame.hpp
+build/CICLab: $(LAB) $(HEADERS) $(LAB_HEADERS)
 	mkdir -p build
-	$(CXX) $(FLAGS) -fobjc-arc $(LAB) -framework Foundation $(APPKIT) -o $@
+	$(CXX) $(FLAGS) -fobjc-arc $(LAB) -framework IOKit -framework Foundation $(APPKIT) -o $@
 
 build/CICNative: $(DESKTOP) $(CLIENT) $(HEADERS)
 	mkdir -p build
@@ -33,7 +34,7 @@ build/CIC.icns: assets/CIC.png
 	done
 	iconutil -c icns build/CIC.iconset -o $@
 
-build/client-tests: tests/CIC/ClientTests.mm $(CLIENT) $(HEADERS)
+build/client-tests: tests/CIC/ClientTests.mm tests/CIC/ClientTests.cpp $(CLIENT) $(HEADERS)
 	mkdir -p build
 	$(CXX) $(FLAGS) -fobjc-arc $< $(CLIENT) $(LIBS) -o $@
 
@@ -49,7 +50,13 @@ build/lab-frame-tests: tests/CIC/LabFrameTests.cpp src/CIC/LabFrame.cpp src/CIC/
 	mkdir -p build
 	$(CXX) $(FLAGS) $< src/CIC/LabFrame.cpp -o $@
 
-test: build/client-tests build/cic-smoke build/service-tests build/lab-frame-tests
+build/lab-services-tests: tests/CIC/LabServicesTests.cpp src/CIC/LabServices.hpp
+	mkdir -p build
+	$(CXX) $(FLAGS) $< -o $@
+
+test: build/client-tests build/cic-smoke build/service-tests build/lab-frame-tests build/lab-services-tests
+	./build/lab-services-tests
+	python3 -B tests/CIC/lab_signals.py
 	./build/lab-frame-tests
 	python3 -B tests/CIC/lab_runner.py
 	python3 -B tests/CIC/fixture.py build/client-tests
@@ -68,12 +75,12 @@ check: test app lab
 run: app
 	open "$(APP)"
 
-review: $(DESKTOP) $(CLIENT) $(HEADERS) $(LAB) tests/CIC/Review.inc tests/CIC/LabReview.inc tests/CIC/Capture.inc
+review: $(DESKTOP) $(CLIENT) $(HEADERS) $(LAB) $(LAB_HEADERS) tests/CIC/Review.inc tests/CIC/LabReview.inc tests/CIC/Capture.inc
 	mkdir -p build/cic-review
 	$(CXX) $(FLAGS) -fobjc-arc -DCIC_REVIEW $(DESKTOP) $(CLIENT) $(LIBS) $(APPKIT) -o build/cic-review/host
 	./build/cic-review/host -AppleLanguages '(de)'
 	./build/cic-review/host -AppleLanguages '(en)'
-	$(CXX) $(FLAGS) -fobjc-arc -DCIC_REVIEW $(LAB) -framework Foundation $(APPKIT) -o build/cic-review/lab
+	$(CXX) $(FLAGS) -fobjc-arc -DCIC_REVIEW $(LAB) -framework IOKit -framework Foundation $(APPKIT) -o build/cic-review/lab
 	./build/cic-review/lab -AppleLanguages '(de)'
 	./build/cic-review/lab -AppleLanguages '(en)'
 
