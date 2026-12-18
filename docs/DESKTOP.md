@@ -47,7 +47,7 @@ ctest --test-dir build/desktop --output-on-failure
 Use Visual Studio with Desktop development with C++, CMake, Python 3, and [vcpkg](https://github.com/microsoft/vcpkg). Set VCPKG_ROOT to the vcpkg installation directory. Run in PowerShell from the project root.
 
 ```powershell
-& "$env:VCPKG_ROOT/vcpkg.exe" install sdl2:x64-windows freetype:x64-windows json-c:x64-windows "curl[core,schannel]:x64-windows" libpng:x64-windows
+& "$env:VCPKG_ROOT/vcpkg.exe" install sdl2:x64-windows freetype:x64-windows json-c:x64-windows curl:x64-windows libpng:x64-windows
 cmake -S . -B build/desktop -A x64 "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
 cmake --build build/desktop --config Release --parallel
 ctest --test-dir build/desktop -C Release --output-on-failure

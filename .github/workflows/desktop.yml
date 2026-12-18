@@ -35,7 +35,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          vcpkg install sdl2:x64-windows freetype:x64-windows json-c:x64-windows "curl[core,schannel]:x64-windows" libpng:x64-windows
+          vcpkg install sdl2:x64-windows freetype:x64-windows json-c:x64-windows curl:x64-windows libpng:x64-windows
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           "CMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" >> $env:GITHUB_ENV
       - name: Configure
@@ -60,6 +60,9 @@ jobs:
             Copy-Item $_.FullName "package/licenses/$($_.Directory.Name).txt"
           }
           if (!(Test-Path "package/licenses/sdl2.txt")) { throw "Missing dependency notices" }
+          $env:SDL_VIDEODRIVER = "dummy"
+          & ./package/chavder-cic.exe --self-test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Compress-Archive -Path package/* -DestinationPath Chavder-CIC-Windows-X64.zip
       - name: Upload the tested desktop build
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
