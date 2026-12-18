@@ -31,6 +31,7 @@ NSImage* imageOf(const cic::Frame& frame);
 }
 - (void)buildWindow:(NSString*)title;
 - (void)showWindow;
+- (CGFloat)extraHeight;
 - (void)layoutControls;
 - (void)enable:(BOOL)enabled;
 - (void)input:(cic::Input)command;

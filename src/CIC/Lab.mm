@@ -1,5 +1,6 @@
 #import "Window.hpp"
 #include "LabFrame.hpp"
+#import "Bench.hpp"
 #include <fcntl.h>
 #include <signal.h>
 #include <unistd.h>
@@ -7,6 +8,8 @@
 // This target owns one disposable guest. It never contacts an IDEmu service.
 @interface Lab : CICWindow {
     NSTask* engine;
+    Bench* bench;
+    NSTimeInterval lastTick;
     NSFileHandle *input, *status;
     NSTimer* timer;
     NSString* display;
@@ -19,9 +22,17 @@
 @end
 
 @implementation Lab
+- (CGFloat)extraHeight { return 188; }
+
 - (void)applicationDidFinishLaunching:(NSNotification*)notification {
     [self buildWindow:@"Chavder CIC Lab"];
     ((Key*)primary).accent = NO;
+    bench = [[Bench alloc] initWithFrame:NSMakeRect(24,60,NSWidth(window.contentView.bounds)-48,176)];
+    bench.autoresizingMask = NSViewWidthSizable;
+    [window.contentView addSubview:bench];
+    __weak Lab* weakSelf = self;
+    bench.sendCommand = ^(uint8_t command) { [weakSelf sendByte:command]; };
+    lastTick = NSProcessInfo.processInfo.systemUptime;
 #ifdef CIC_REVIEW
     [self review];
     [NSApp terminate:nil];
@@ -34,6 +45,7 @@
 
 - (void)error:(NSString*)msg {
     failed = YES;
+    bench.ready = NO;
     [self enable:NO];
     state.stringValue = tr(@"Offline    ·    Angehalten", @"Offline    ·    Stopped");
     screen.frameImage = nil;
@@ -45,6 +57,7 @@
 }
 
 - (void)prepare {
+    [bench reset];
     [self enable:NO];
     primary.enabled = YES;
     primary.title = tr(@"Neu starten", @"Restart");
@@ -101,6 +114,7 @@
 }
 
 - (void)event:(const std::string&)line {
+    if (!line.empty() && (line[0] == 'v' || line[0] == '@' || line[0] == '+' || line[0] == '-')) { [bench report:line]; return; }
     const std::string prefix = "/private/tmp/chavder-cic-";
     if (!display && line.rfind(prefix,0) == 0 && line.size() > prefix.size() && line.size() < 96 &&
         line.find_first_not_of("abcdefghijklmnopqrstuvwxyz_0123456789",prefix.size()) == std::string::npos) {
@@ -119,6 +133,12 @@
 }
 
 - (void)poll:(NSTimer*)unused {
+    const NSTimeInterval now = NSProcessInfo.processInfo.systemUptime;
+    if (now - lastTick >= 1.0) {
+        [bench tick];
+        lastTick += floor(now - lastTick);
+    }
+    bench.ready = interactive && !restarting;
     if (!engine) return;
     if (restarting) {
         if (!engine.running) [self boot];
@@ -165,7 +185,11 @@
 
 - (void)input:(cic::Input)button {
     if (!interactive || !engine.running) return;
-    const uint8_t c = static_cast<uint8_t>(button);
+    [self sendByte:static_cast<uint8_t>(button)];
+}
+
+- (void)sendByte:(uint8_t)c {
+    if (!interactive || !engine.running || restarting) return;
     if (write(input.fileDescriptor,&c,1) != 1 && errno != EAGAIN) [self enable:NO];
 }
 

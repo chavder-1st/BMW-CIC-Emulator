@@ -32,7 +32,7 @@ Open **Test controls** (**Tastentest**) to check buttons and the rotary dial loc
 
 ## Start an isolated guest
 
-Run `make lab` to build `dist/Chavder CIC Lab.app`. This separate app reads a private manifest and boots a disposable working copy using an external CIC machine. It shares the native window and controls with the standard host. See [local setup and requirements](docs/LAB.md).
+Run `make lab` to build `dist/Chavder CIC Lab.app`. This separate app reads a private manifest and boots a disposable working copy using an external CIC machine. It shares the native window and controls with the standard host. See [local setup and requirements](docs/LAB.md). The [test panel](docs/LAB.md#local-instruments) keeps GPS and power inputs, phone and service simulations, and the Mac device check separate from the guest screen.
 
 ## Verification
 

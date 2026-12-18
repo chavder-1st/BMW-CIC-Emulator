@@ -111,25 +111,28 @@ NSImage* imageOf(const cic::Frame& frame) {
 @end
 
 @implementation CICWindow
+- (CGFloat)extraHeight { return 0; }
+
 - (void)buildWindow:(NSString*)title {
+    const CGFloat extra = self.extraHeight;
     [NSApp setAppearance:[NSAppearance appearanceNamed:NSAppearanceNameDarkAqua]];
     NSMenu* menu = [NSMenu new];
     NSMenuItem* app = [menu addItemWithTitle:@"" action:nil keyEquivalent:@""];
     app.submenu = [NSMenu new];
     [app.submenu addItemWithTitle:tr(@"Beenden", @"Quit") action:@selector(terminate:) keyEquivalent:@"q"];
     NSApp.mainMenu = menu;
-    window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,1064,592)
+    window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,1064,592+extra)
         styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable |
             NSWindowStyleMaskResizable backing:NSBackingStoreBuffered defer:NO];
     window.delegate = self;
     window.title = title;
     window.releasedWhenClosed = NO;
-    window.contentMinSize = NSMakeSize(920, 538);
+    window.contentMinSize = NSMakeSize(920, 538+extra);
     window.backgroundColor = color(0x101217);
     window.contentView = [[Background alloc] initWithFrame:window.contentView.bounds];
     auto add = ^(NSView* view) { [window.contentView addSubview:view]; };
     NSTextField* brand = label(18,NSFontWeightSemibold,0xf6f7fa,title);
-    brand.frame = NSMakeRect(26,546,170,26);
+    brand.frame = NSMakeRect(26,546+extra,170,26);
     brand.autoresizingMask = NSViewMinYMargin;
     add(brand);
     state = label(13,NSFontWeightMedium,0xb7c7d7,@"");
@@ -209,9 +212,10 @@ NSImage* imageOf(const cic::Frame& frame) {
 - (void)layoutControls {
     if (!controls.count) return;
     NSSize s = window.contentView.bounds.size;
-    CGFloat w = floor(MIN(s.width-48, (s.height-196)*8/3));
+    const CGFloat extra = self.extraHeight;
+    CGFloat w = floor(MIN(s.width-48, (s.height-196-extra)*8/3));
     CGFloat h = floor(w*3/8);
-    screen.frame = NSMakeRect(floor((s.width-w)/2), 128+floor((s.height-196-h)/2), w, h);
+    screen.frame = NSMakeRect(floor((s.width-w)/2), 128+extra+floor((s.height-196-extra-h)/2), w, h);
     state.frame = NSMakeRect(212,s.height-43,s.width-240,24);
     primary.frame = NSMakeRect(s.width-187,10,166,40);
     const int order[] = {1,2,3,4,5,6,7, 11,9,10,12, 13,8,14};
@@ -220,7 +224,7 @@ NSImage* imageOf(const cic::Frame& frame) {
         NSButton* button = controls[idNumber-1];
         if (idNumber == 11 || idNumber == 13) x += 15;
         CGFloat width = unit*(idNumber <= 7 ? 1 : .5);
-        button.frame = NSMakeRect(round(x), 67, round(width), 34);
+        button.frame = NSMakeRect(round(x), 67+extra, round(width), 34);
         x += width;
     }
 }
