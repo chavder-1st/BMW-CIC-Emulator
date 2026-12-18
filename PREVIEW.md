@@ -7,7 +7,7 @@ This page describes the separate 0.1 simulator. For the active build see [Chavde
 A native Mac simulator for the classic BMW CIC Professional menu. Start with a clean eight-item menu. Add your own extensions from a local folder or GitHub when you are ready to test.
 
 **Development preview · v0.1.0-rc.2**
-[Download for Apple silicon](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/tag/v0.1.0-rc.2) · [Install from Terminal](docs/INSTALL.md#terminal) · [Create a test app](docs/PLUGINS.md)
+[Download for Apple silicon](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/tag/v0.1.0-rc.2) · [Install from Terminal](docs/INSTALL-PREVIEW.md#terminal) · [Create a test app](docs/PLUGINS.md)
 
 ![Chavder CIC simulation of the main menu](assets/Screenshots/home.png)
 
@@ -44,7 +44,7 @@ A repository must supply a compatible manifest. Import tests the declared pages 
 | SH4, QNX, BMW firmware | No guest CPU or operating system, binary loader, hardware integration or vehicle installer. |
 | Windows, Intel Mac and Linux | No tested package. |
 
-The preview uses an ad hoc signature and has no Apple notarization. macOS may block a downloaded copy. See the [installation guide](docs/INSTALL.md) or build from source. Local operation works offline. The optional GitHub import requests a single public manifest when initiated by the user.
+The preview uses an ad hoc signature and has no Apple notarization. macOS may block a downloaded copy. See the [installation guide](docs/INSTALL-PREVIEW.md) or build from source. Local operation works offline. The optional GitHub import requests a single public manifest when initiated by the user.
 
 ## Build locally
 

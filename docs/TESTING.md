@@ -25,4 +25,4 @@ Apple silicon, macOS 27.2.1, Swift 6.4.2 in Swift 5 mode, SDK 27.2. All four tes
 
 Two builds from separate directories on this toolchain produced byte-identical executables, signed executables and icons. Rebuilds on a different SDK may vary. DMG metadata varies. Always verify against the checksum file for the corresponding image.
 
-The local installer was exercised in a temporary home. It verified the package and declined a second installation over the existing app. Follow the [packaging guide](INSTALL.md) to repeat the test. No BMW hardware or projection protocol was involved.
+The local installer was exercised in a temporary home. It verified the package and declined a second installation over the existing app. Follow the [preview packaging guide](INSTALL-PREVIEW.md#local-package-test) to repeat the test. No BMW hardware or projection protocol was involved.

@@ -6,7 +6,7 @@ The guest supplies the BMW menus and receives iDrive commands. Actual features d
 
 ## Start with a prepared runtime
 
-1. Extract the full [desktop package](DESKTOP.md) for your operating system, including the launcher and its support files. Install Python 3.9 or later and start a trusted **local** Docker engine running Linux containers. Use the same Docker context for setup and launch. The launcher rejects network endpoints and `DOCKER_HOST` overrides.
+1. Extract the full [desktop package](INSTALL.md) for your operating system, including the launcher and its support files. Install Python 3.9 or later and start a trusted **local** Docker engine running Linux containers. Use the same Docker context for setup and launch. The launcher rejects network endpoints and `DOCKER_HOST` overrides.
 2. Build the runtime below or load your own trusted offline archive with `docker load -i cic-runtime.tar`. Check that `docker image inspect chavder-cic-lab:1` shows the expected local image. Keep the runtime private. Use a matching architecture for the Linux engine.
 3. Put your private `CIC-Lab` directory beside the extracted executable, outside the repository. It must contain `lab.json` and the two files named in it. The launcher accepts the [Mac lab](LAB.md) manifest and ignores its Mac executable. The portable board comes from the local Docker image.
 4. On Windows double-click **Start-CIC.cmd**. On Linux or macOS run `./Start-CIC.sh`. Both accept a directory argument for a different lab location. Running the desktop executable by itself opens the demo.

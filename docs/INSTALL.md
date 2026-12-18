@@ -1,46 +1,75 @@
-# Install Chavder CIC on macOS
+# Install Chavder CIC Desktop
 
-This guide covers the **v0.1.0-rc.2** preview for Apple silicon and macOS 13 or later. It runs locally on your Mac. It has no installation path to a vehicle.
+The demo runs on your computer without Docker, BMW firmware or a car.
 
-The build has an ad hoc signature and lacks Developer ID signing and Apple notarization. macOS may block a downloaded copy. Check the source and build locally if you cannot open the preview. Keep Gatekeeper enabled. See [Apple's distribution guide](https://developer.apple.com/macos/distribution/).
+## Download
 
-## Finder
+1. Sign in to GitHub and open **[Desktop downloads](https://github.com/chavder-1st/BMW-CIC-Emulator/actions/workflows/desktop.yml?query=branch%3Amain+is%3Asuccess)**.
+2. Click the **title** of the newest successful run on `main`. Scroll down to **Artifacts**.
+3. Click the file name for your system in **Artifacts**. Save the ZIP to **Downloads**.
+4. Choose your system below for the next steps.
 
-1. Open the [release page](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/tag/v0.1.0-rc.2). Download `Chavder-CIC-macOS-arm64.dmg` and `SHA256SUMS` to the same folder. If the assets are unavailable, use the [local build instructions](../README.md).
-2. In Terminal, switch to that folder. Run `shasum -a 256 Chavder-CIC-macOS-arm64.dmg`. Compare the entire digest with the entry for that file in `SHA256SUMS`. Stop if they differ.
-3. Open the disk image. Drag **Chavder CIC** to the Applications shortcut, or copy it to your personal `~/Applications` folder. Keep your previous copy if updating.
-4. Eject the disk image and open the installed copy.
+| Installation steps | File to click under Artifacts |
+| --- | --- |
+| [Windows · Intel or AMD, 64-bit](#windows) | `Chavder-CIC-Windows-X64` |
+| [Linux · Ubuntu 24.04, Intel or AMD, 64-bit](#linux) | `Chavder-CIC-Linux-X64` |
+| [macOS 15 or later · Apple silicon](#macos) | `Chavder-CIC-macOS-ARM64` |
 
-## Terminal
+GitHub wraps each package in a ZIP. **Extract both layers.** Skip any extraction step your browser already completed.
 
-[Review the installer](../tools/install.sh) before running it. The following command downloads the script from the release tag into a temporary directory, checks its SHA-256 digest and then runs it. It requires the two release assets above.
+## Windows
 
-```sh
-(d=$(mktemp -d) && cd "$d" && /usr/bin/curl --disable --proto '=https' --proto-redir '=https' -fsSL https://raw.githubusercontent.com/chavder-1st/BMW-CIC-Emulator/v0.1.0-rc.2/tools/install.sh -o install.sh && test "$(/usr/bin/shasum -a 256 install.sh)" = '6831458023f91c8481fc99492aafb2ab0c5d8cf57dee27379046f4fdcfa16bb7  install.sh' && /bin/sh install.sh)
-```
+1. In **Downloads**, right-click `Chavder-CIC-Windows-X64.zip` and choose **Extract All**.
+2. Open the extracted folder. The ZIP inside has the same name. Choose **Extract All** again.
+3. Open the new folder and double-click **`chavder-cic.exe`**. Keep the DLL files and the `licenses` folder beside it.
 
-The installer uses the current account and refuses to replace an existing `~/Applications/Chavder CIC.app`. It checks the release digest before mounting the image read-only. It then verifies the bundle ID `studio.chavder.cic`, version 0.1.0, build 2, arm64 executable and code signature. It verifies the staged copy again and preserves quarantine metadata. The installer leaves the app closed.
+## Linux
 
-Checksums from the same release detect corruption. Anyone controlling both files could change both. The ad hoc signature checks code integrity without identifying the publisher. Use only a release source you trust.
+1. On Ubuntu 24.04, open **Downloads**. Right-click `Chavder-CIC-Linux-X64.zip` and extract it.
+2. Open the folder containing `Chavder-CIC-Linux-X64.tar.gz`. Right-click an empty area and choose **Open in Terminal**.
+3. Install the required packages once. Enter your Ubuntu password when prompted.
 
-## Local package test
+   ```sh
+   sudo apt update
+   sudo apt install libsdl2-2.0-0 libcurl4t64 libjson-c5 libfreetype6 libpng16-16t64 fonts-dejavu-core
+   ```
 
-From the repository root, build the app as described in the [README](../README.md). To package the prebuilt `dist/Chavder CIC.app`, run the following commands.
+4. In the same terminal, unpack the app and start it.
 
-```sh
-tools/package.sh
-(cd dist && shasum -a 256 -c SHA256SUMS)
-```
+   ```sh
+   tar -xzf Chavder-CIC-Linux-X64.tar.gz
+   ./chavder-cic
+   ```
 
-This creates a compressed read-only DMG with an Applications shortcut and a matching single-entry checksum file. Image metadata can vary between builds. Keep each checksum file with its own image.
+Next time, open a terminal in the folder containing `chavder-cic` and run `./chavder-cic`.
 
-To test the installer offline without touching your normal Applications folder, use a temporary home. The staged copy remains there for inspection.
+## macOS
 
-```sh
-test_home=$(mktemp -d) && HOME="$test_home" tools/install.sh dist
-codesign --verify --strict --deep "$test_home/Applications/Chavder CIC.app"
-```
+1. In **Finder → Downloads**, double-click `Chavder-CIC-macOS-ARM64.zip`. Then double-click `Chavder-CIC-macOS-ARM64.tar.gz`.
+2. Open **Terminal**. If you need [Homebrew](https://brew.sh/), install it first and follow its **Next steps**. Then run this command once.
 
-To install that same local build for the current account, run `tools/install.sh dist`. To remove the app, quit it and move the installed bundle to the Trash. Moving the app leaves saved preferences alone.
+   ```sh
+   brew install sdl2 freetype json-c libpng
+   ```
 
-For a new release, update the tag and expected versions, regenerate the script digest with `shasum -a 256 tools/install.sh` and test the command against the matching release assets.
+3. Type `cd` followed by a space. Drag the folder containing `chavder-cic` from Finder into Terminal and press **Return**.
+4. Start the app.
+
+   ```sh
+   ./chavder-cic
+   ```
+
+Repeat steps 3 and 4 to start it again. The [older Mac preview](https://github.com/chavder-1st/BMW-CIC-Emulator/blob/main/docs/INSTALL-PREVIEW.md) has a separate DMG installer.
+
+## First launch
+
+The **Demo** menu opens. Press **↓** to move, **Enter** to select and **Esc** to go back. Use the language button to switch between English and German. See [all controls](DESKTOP.md#use-the-controls).
+
+For the original CIC display, follow the [portable lab guide](PORTABLE-LAB.md). It requires your own prepared system files and a compatible runtime. The public download contains no BMW firmware.
+
+## If you get stuck
+
+- **Only source files?** **Code → Download ZIP** gives you the source code. Use [Desktop downloads](#download) for the app.
+- **Missing download?** Check that you are signed in. GitHub keeps these builds for 14 days. If all have expired, [build from source](DESKTOP.md#build-from-source).
+- **Missing DLL or library?** On Windows, extract both ZIPs again and keep the files together. On Linux or macOS, repeat the package installation step.
+- **App blocked?** These development builds are unsigned. Keep system protections enabled. You can [build locally](DESKTOP.md#build-from-source) instead.
