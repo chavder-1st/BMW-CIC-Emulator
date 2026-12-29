@@ -233,7 +233,7 @@ private:
         cursor=parent.cursor;
     }
     void toMenu() {
-        cursor=focus()-1;
+        cursor=page==home ? 0 : focus()-1;
         depth=0;
         page=home;
     }

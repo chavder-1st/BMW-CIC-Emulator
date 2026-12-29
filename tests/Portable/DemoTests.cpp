@@ -103,7 +103,9 @@ void radioTest() {
     expect(d.page==Demo::radio && d.cursor==0,"options left to FM row");
     d.input(Input::back);
     expect(d.page==Demo::home && d.cursor==1 && d.focus()==Demo::radio,"back to Radio row");
-
+    d.input(Input::menu);
+    expect(d.page==Demo::home && d.cursor==0,"menu from home selects the first row");
+    d.input(Input::next);
     d.input(Input::press);
     d.input(Input::press);
     expect(d.page==Demo::fm && d.item(0)=="FM  88.4" && d.value(0)=="FM","FM stations");

@@ -29,7 +29,9 @@ The independent simulation opens with Navigation selected in an eight-item main 
 1. Rotate three steps down and press twice to open **Vehicle information → Vehicle profile** (German **Fahrzeuginfo → Fahrzeugprofil**). The profile specifies an F30 330d, year 2012, CIC HIGH. The production month is unknown.
 2. Select **Version reference** to see `CIC_L6_1107_Release` and `B1107-501-1123S Build46`. These are reference labels only. The app does not read or authenticate an installed revision.
 3. Use Back twice and select **Trip computer**. The synthetic car starts at 36 km/h with 36.0 litres and 6.0 l/100 km. Its 2.4 km loop repeats while total distance increases and fuel and range decrease. Use **NAV** to pause or resume the trip. **Settings → Reset demo** restores the starting values and keeps the selected language.
-4. Press **RADIO**. Pressing a row opens FM, AM, stored stations or tone. Tilting right from the Radio list opens Options. Tilt left and press Back to return to the main menu with Radio selected. Elsewhere, right tilt opens the selected submenu. Back and left tilt restore the previous selection. In display-only mode Esc exits that mode first.
+4. Press **RADIO**. Pressing a row opens FM, AM, stored stations or tone. Tilting right from the Radio list opens Options. Tilt left and press Back to return to the main menu with Radio selected. Press **MENU** again there to select the first row.
+
+Elsewhere, right tilt opens the selected submenu. Back and left tilt restore the previous selection. In display-only mode Esc exits that mode first.
 
 ![Synthetic German F30 vehicle profile showing an unknown production month](f30-profile.png)
 
