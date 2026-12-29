@@ -1,13 +1,17 @@
 # Changelog
 
-## Unreleased · CIC High
+## [0.3.0](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/tag/v0.3.0) · CIC High
 
+### Desktop
+
+- Published [direct downloads](docs/INSTALL.md#download) for Windows x64, Linux x64 and macOS on Apple silicon with [SHA-256 checksums](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/download/v0.3.0/SHA256SUMS).
 - Added a local Linux board launcher with binary display and controller pipes for the Windows, Linux and macOS desktop.
 - Added manually gated startup notices, a fully offline switch and private security reporting.
+- Added a portable C++17 desktop with an interactive synthetic demo, loopback IDEmu sessions, display-only mode and PNG capture. All three platforms passed the automated CMake tests.
 
-- Added a portable C++17 desktop with an interactive synthetic demo, loopback IDEmu sessions, display-only mode and PNG capture. Test all three desktop platforms through CMake.
+### Native macOS host and lab
+
 - Added guest display export and full screen in both macOS windows. The isolated lab can request four menu languages and simulate the traffic programme icon.
-
 - Added synthetic GPS and power controls, local phone and service exercises, and a Mac USB readiness check to the lab window.
 - Added a separate offline lab app with checksummed local inputs, a disposable guest, private controller sockets and a validated RGB reader.
 - Connect can start a local IDEmu installation, wait for the service and identify missing CIC packages before guest setup.

@@ -2,9 +2,17 @@
 
 [![Desktop](https://github.com/chavder-1st/BMW-CIC-Emulator/actions/workflows/desktop.yml/badge.svg)](https://github.com/chavder-1st/BMW-CIC-Emulator/actions/workflows/desktop.yml)
 
-## Windows, Linux and macOS
+## Download Chavder CIC Desktop 0.3.0
 
-**[Step-by-step installation guide](docs/INSTALL.md)** · **[Download Chavder CIC Desktop](https://github.com/chavder-1st/BMW-CIC-Emulator/actions/workflows/desktop.yml?query=branch%3Amain+is%3Asuccess)**
+| System | Direct download |
+| --- | --- |
+| Windows x64 | [Windows ZIP](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/download/v0.3.0/Chavder-CIC-Windows-X64.zip) |
+| macOS 15 or later · Apple silicon | [macOS tar.gz](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/download/v0.3.0/Chavder-CIC-macOS-ARM64.tar.gz) |
+| Ubuntu 24.04 x64 | [Linux tar.gz](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/download/v0.3.0/Chavder-CIC-Linux-X64.tar.gz) |
+
+Download without a GitHub account. Extract the archive once. See the installation guide for the required libraries.
+
+[Installation guide](docs/INSTALL.md) · [SHA-256 checksums](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/download/v0.3.0/SHA256SUMS) · [Release notes](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/tag/v0.3.0)
 
 The interactive demo runs without BMW firmware. See the [desktop guide](docs/DESKTOP.md) for iDrive controls, full screen, PNG export, local IDEmu connections and building from source.
 
