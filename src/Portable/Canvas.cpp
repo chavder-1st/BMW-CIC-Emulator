@@ -30,11 +30,15 @@ struct Canvas::Fonts {
             return;
         }
 #endif
-        const char* paths[] = {"/System/Library/Fonts/Supplemental/Arial",
+        // AppRun supplies the bundled DejaVu Sans base path, even on a
+        // desktop with no system fonts installed.
+        const char* packaged=std::getenv("CHAVDER_CIC_FONT");
+        const char* paths[] = {packaged,"/System/Library/Fonts/Supplemental/Arial",
             "/Library/Fonts/Arial","/usr/share/fonts/truetype/dejavu/DejaVuSans",
             "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans","/usr/share/fonts/TTF/DejaVuSans",
             "/usr/share/fonts/dejavu/DejaVuSans","/usr/share/fonts/truetype/liberation2/LiberationSans"};
         for (auto path: paths) {
+            if (!path || path[0]!='/') continue;
             const std::string base(path);
             if (!FT_New_Face(lib,(base+".ttf").c_str(),0,&regular)) {
                 if (FT_New_Face(lib,(base+"-Bold.ttf").c_str(),0,&bold))

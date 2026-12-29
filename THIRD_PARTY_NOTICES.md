@@ -2,7 +2,12 @@
 
 ## Portable desktop
 
-The portable desktop links to SDL2, libcurl, json-c, FreeType and libpng. It uses locally installed fonts. Windows workflow packages include the dependency notices from vcpkg under `licenses/`. The Linux and macOS archives use system or package manager libraries. The demo screenshot uses synthetic data rendered by this project.
+The portable desktop links to SDL2, libcurl, json-c, FreeType and libpng. This software is based in part on the work of the [FreeType Team](https://freetype.org/). The demo screenshot uses synthetic data rendered by this project.
+
+- Windows Setup includes the app-local x64 Microsoft Visual C++ runtime from the Visual Studio redistribution directory. The installer and portable ZIP include vcpkg dependency notices in `licenses/`. Windows supplies Segoe UI.
+- The macOS disk image includes relocated shared libraries and their notices in the app's `Contents/Resources/licenses/` directory. macOS supplies Arial and libcurl.
+- The Linux AppImage includes DejaVu Sans, unmodified shared libraries from Ubuntu and the [uruntime v0.8.5](https://github.com/VHSgunzo/uruntime/releases/tag/v0.8.5) AppImage runtime. See `usr/share/doc/chavder-cic/licenses/` in the image for notices and Ubuntu source package references.
+- The Linux and macOS tar archives use system or package manager libraries.
 
 ## Native host
 
