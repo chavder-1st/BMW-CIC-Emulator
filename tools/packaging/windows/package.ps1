@@ -1,5 +1,5 @@
 # Run in PowerShell 7 from the repository root after building the x64 Release target.
-# Requires Visual Studio 2022 with its redistributable runtime, vcpkg and Inno Setup 6.
+# Requires Visual Studio with its redistributable runtime, vcpkg and Inno Setup 6.
 $ErrorActionPreference = 'Stop'
 $build = (Resolve-Path 'build/desktop').Path
 $dist = (New-Item -ItemType Directory -Force 'dist').FullName
@@ -11,16 +11,18 @@ if (!$version) { throw 'Missing CMake project version' }
 $programs = ${env:ProgramFiles(x86)}
 $compiler = "$programs\Inno Setup 6\ISCC.exe"
 if (!(Test-Path $compiler)) { $compiler = (Get-Command ISCC.exe).Source }
-$vs = & "$programs\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products '*' -version '[17.0,18.0)' -requires Microsoft.VisualStudio.Component.VC.Redist.14.Latest -property installationPath
-if (!$vs) { throw 'Missing Visual Studio 2022 C++ runtime redistributables' }
+$vs = & "$programs\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Redist.14.Latest -property installationPath
+if (!$vs) { throw 'Missing Visual Studio C++ runtime redistributables' }
 
 # Only take the required app-local CRT files from the x64 Release redistribution directory.
 $crt = Get-ChildItem "$vs\VC\Redist\MSVC" -Directory |
     Where-Object { $_.Name -match '^14\.\d+\.\d+$' } |
     Sort-Object { [version]$_.Name } -Descending |
-    ForEach-Object { Join-Path $_.FullName 'x64/Microsoft.VC143.CRT' } |
-    Where-Object { Test-Path $_ -PathType Container } | Select-Object -First 1
-if (!$crt) { throw 'Missing x64 Microsoft.VC143.CRT' }
+    ForEach-Object { Get-ChildItem (Join-Path $_.FullName 'x64/Microsoft.VC*.CRT') -Directory } |
+    Where-Object { $_.Name -match '^Microsoft\.VC14[0-9]\.CRT$' } |
+    Select-Object -First 1 -ExpandProperty FullName
+if (!$crt) { throw 'Missing x64 Microsoft Visual C++ 14 runtime' }
+Write-Host "Using app-local runtime from $crt"
 $vcpkg = "$env:VCPKG_INSTALLATION_ROOT\installed\x64-windows"
 $runtime = 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll'
 try {
