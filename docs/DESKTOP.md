@@ -19,7 +19,7 @@ The language button changes the desktop and demo between English and German. Pas
 | Menu, Back, Option | M, Esc, O |
 | Multimedia, Radio, Telephone, Navigation | D, R, T, N |
 | Display only | F11, then Esc or F11 to exit |
-| Export the current 1280 × 480 display | Ctrl+S or Command+S, or **Save PNG**. Use a writable working directory. Keep guest captures private. |
+| Export the current 1280 × 480 display | Ctrl+S or Command+S, or **Save PNG**. Use a writable working directory. When Finder starts the app in the system root, captures go to `~/Pictures/Chavder CIC/`. Keep guest captures private. |
 
 Select **Connect IDEmu** only after starting IDEmu locally on port 8765. The host can attach to an existing CIC or list prepared CIC environments. Select one with the arrows and choose **Start CIC**. When the live display is ready, use the iDrive controls. **Disconnect** returns to the demo and leaves the guest running. The host does not stop or replace a running guest.
 

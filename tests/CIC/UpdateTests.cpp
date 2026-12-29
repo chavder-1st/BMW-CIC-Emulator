@@ -25,7 +25,8 @@ int main() {
     const auto optional = parse("optional 0.10.0\r\n");
     require(required && required->required && required->version == "0.4.0");
     require(optional && !optional->required && optional->version == "0.10.0");
-    require(parse("optional 0.3.1").has_value());
+    require(!parse("optional 0.3.0"));
+    require(parse("optional 0.3.2").has_value());
     require(parse("required 1.0.0").has_value());
     require(parse("optional 999999.999999.999999").has_value());
     require(releaseUrl(*required) == "https://github.com/chavder-1st/BMW-CIC-Emulator/releases/tag/v0.4.0");

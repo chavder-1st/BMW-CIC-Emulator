@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(ChavderCIC VERSION 0.3.0 LANGUAGES CXX)
+project(ChavderCIC VERSION 0.3.1 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -23,6 +23,18 @@ add_library(cic_core STATIC src/CIC/Updates.cpp src/CIC/Client.cpp src/CIC/Loopb
 target_include_directories(cic_core PUBLIC src/CIC src/Portable)
 target_link_libraries(cic_core PUBLIC Threads::Threads PRIVATE CURL::libcurl json-c::json-c)
 add_executable(chavder-cic src/Portable/Main.cpp src/Portable/Canvas.cpp src/Portable/Pipe.cpp)
+if(MSVC)
+    # Keep the existing main(argc, argv) and the lab's redirected pipes without
+    # opening a console window when launched from the desktop.
+    set_target_properties(chavder-cic PROPERTIES WIN32_EXECUTABLE TRUE)
+    target_link_options(chavder-cic PRIVATE /ENTRY:mainCRTStartup)
+    enable_language(RC)
+    if(EXISTS "${CMAKE_CURRENT_BINARY_DIR}/chavder-cic.ico")
+        set(CIC_ICON_RESOURCE "1 ICON \"${CMAKE_CURRENT_BINARY_DIR}/chavder-cic.ico\"")
+    endif()
+    configure_file(src/Portable/Windows.rc.in chavder-cic.rc @ONLY)
+    target_sources(chavder-cic PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/chavder-cic.rc")
+endif()
 target_link_libraries(chavder-cic PRIVATE cic_core SDL2::SDL2 Freetype::Freetype PNG::PNG)
 install(TARGETS chavder-cic RUNTIME DESTINATION bin)
 

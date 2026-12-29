@@ -4,6 +4,8 @@ build/
 dist/
 *.app/
 *.dmg
+*.AppImage
+*.exe
 *.zip
 .env*
 *.pem

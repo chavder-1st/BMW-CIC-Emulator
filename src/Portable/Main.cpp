@@ -5,6 +5,7 @@
 #include "Pipe.hpp"
 #include <optional>
 #include <chrono>
+#include <cstdlib>
 #include <filesystem>
 #include <iostream>
 
@@ -165,10 +166,21 @@ struct Application {
             // Always save the displayed pixels, before drawing the next frame.
             const auto time=std::chrono::duration_cast<std::chrono::milliseconds>(
                 std::chrono::system_clock::now().time_since_epoch()).count();
-            const auto path="CIC-"+std::to_string(time)+".png";
+            const auto name="CIC-"+std::to_string(time)+".png";
+            auto path=std::filesystem::path(name);
+#ifdef __APPLE__
+            // Finder starts bundles in /, which cannot hold user captures.
+            if(std::filesystem::current_path()=="/") {
+                if(const auto home=std::getenv("HOME"); home && *home=='/') {
+                    path=std::filesystem::path(home)/"Pictures"/"Chavder CIC"/name;
+                    std::filesystem::create_directories(path.parent_path());
+                }
+            }
+#endif
             if(std::filesystem::exists(path)) throw std::runtime_error("File already exists");
-            ui.view.save(path,Canvas::display);
-            notify(demo.t("Im Startordner gespeichert   /   ","Saved in working directory   /   ")+path);
+            ui.view.save(path.string(),Canvas::display);
+            notify((path.has_parent_path() ? demo.t("Bilder / Chavder CIC / ","Pictures / Chavder CIC / ") :
+                                            demo.t("Im Startordner gespeichert   /   ","Saved in working directory   /   "))+name);
         } catch(const std::exception&) {
             notify(demo.t("PNG konnte nicht gespeichert werden.","Could not save PNG."));
         }

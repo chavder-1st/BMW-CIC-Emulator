@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/tag/v0.3.1) · Desktop installers
+
+- Added Windows Setup with per-user shortcuts, a graphical executable and an uninstaller.
+- Added an Apple silicon disk image with a self-contained app. Finder launches can save PNG captures in Pictures.
+- Added an x86-64 Linux AppImage with bundled fonts, libraries and automatic extraction when FUSE is unavailable.
+- Added installation and launch checks to the desktop workflow. The optional lab still needs separate inputs.
+
 ## [0.3.0](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/tag/v0.3.0) · CIC High
 
 ### Desktop

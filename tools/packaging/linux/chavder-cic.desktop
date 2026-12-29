@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Chavder CIC Desktop
+Comment=Explore the CIC desktop simulator
+Exec=chavder-cic
+Icon=chavder-cic
+Terminal=false
+Categories=Utility;
