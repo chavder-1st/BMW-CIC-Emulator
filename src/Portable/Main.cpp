@@ -56,10 +56,10 @@ struct Video {
         texture=SDL_CreateTexture(renderer,SDL_PIXELFORMAT_RGB24,SDL_TEXTUREACCESS_STREAMING,Canvas::W,Canvas::H);
         if(!texture) throw std::runtime_error(SDL_GetError());
     }
-    int hit(const Dashboard& ui,int x,int y) const {
+    Box viewport() const {
         int w=0,h=0;
         SDL_GetWindowSize(window,&w,&h);
-        return pointer(ui,fit(w,h,false),x,y);
+        return fit(w,h,false);
     }
     void show(const Canvas& canvas,bool fullScreen) {
         SDL_Rect src{Canvas::display.x,Canvas::display.y,width,height};
@@ -123,6 +123,7 @@ bool allowStart(SDL_Window* window,bool de,const updates::Notice& notice,
 struct Application {
     Video video;
     Dashboard ui;
+    Wheel wheel;
     Demo demo;
     std::optional<Session> session;
     std::optional<Pipe> lab;
@@ -141,12 +142,17 @@ struct Application {
     }
     void toggle() {
         if(SDL_SetWindowFullscreen(video.window,fullscreen?0:SDL_WINDOW_FULLSCREEN_DESKTOP)==0) {
+            ui.dial.end();
             fullscreen=!fullscreen;
             hover=0;
         }
     }
     void refresh() {
         auto updated=lab ? lab->poll() : session->snapshot();
+        if(current.stage!=updated.stage) {
+            ui.dial.end();
+            wheel={};
+        }
         if(current.stage!=updated.stage || current.progress!=updated.progress ||
            current.frame!=updated.frame || current.ready!=updated.ready) {
             if(current.ready!=updated.ready) selection=0;
@@ -193,6 +199,8 @@ struct Application {
         if(code==full && (offline || current.frame)) { toggle(); return; }
         if(code==save && (offline || current.frame)) { capture(); return; }
         if(code==2 && fullscreen) { toggle(); return; }
+        if((offline || current.stage==Stage::live) && (code==13 || code==14))
+            ui.dial.turn(code==14);
         if(lab) {
             if(code==cancel) { quit=true; return; }
             if(current.stage!=Stage::live) return;
@@ -229,6 +237,30 @@ struct Application {
                 notify(demo.t("Eingabe nicht gesendet.","Input not sent."));
         }
     }
+    void rotate(int count) {
+        // Bound each input event to avoid flooding a slow guest.
+        count=std::clamp(count,-12,12);
+        for(int i=0;i<std::abs(count);++i) action(count>0?14:13);
+    }
+    void mouse(int x,int y,bool down) {
+        const auto area=video.viewport();
+        if(!area.contains(x,y)) {
+            hover=0;
+            ui.dial.end();
+            dirty=true;
+            return;
+        }
+        const int px=(x-area.x)*Canvas::W/area.w,py=(y-area.y)*Canvas::H/area.h;
+        if(!down && ui.dial.dragging) {
+            rotate(ui.dial.move(px,py));
+            return;
+        }
+        const auto hit=ui.hit(px,py);
+        if(hover!=hit) { hover=hit; dirty=true; }
+        if(!down) return;
+        if(hit==turnRing) ui.dial.begin(px,py);
+        else action(hit);
+    }
     void run() {
         auto next=Clock::now()+std::chrono::seconds(1);
         while(!quit) {
@@ -249,6 +281,11 @@ struct Application {
             if(e.type==SDL_QUIT) return;
             if(e.type==SDL_WINDOWEVENT) {
                 if(e.window.event==SDL_WINDOWEVENT_CLOSE) return;
+                if(e.window.event==SDL_WINDOWEVENT_FOCUS_LOST || e.window.event==SDL_WINDOWEVENT_LEAVE) {
+                    hover=0;
+                    ui.dial.end();
+                    wheel={};
+                }
                 dirty=true;
             }
             if(e.type==SDL_KEYDOWN) {
@@ -257,18 +294,25 @@ struct Application {
                                lab && key.sym==SDLK_p ? traffic : shortcut(key);
                 if(code && (!e.key.repeat || code==13 || code==14)) action(code);
             }
-            if(e.type==SDL_MOUSEWHEEL && e.wheel.y) {
-                int amount=e.wheel.direction==SDL_MOUSEWHEEL_FLIPPED ? -e.wheel.y : e.wheel.y;
-                action(amount>0?13:14);
+            if(e.type==SDL_MOUSEWHEEL) {
+                double delta=e.wheel.y;
+#if SDL_VERSION_ATLEAST(2, 0, 18)
+                if(e.wheel.preciseY!=0) delta=e.wheel.preciseY;
+#endif
+                rotate(wheel.take(delta,e.wheel.direction==SDL_MOUSEWHEEL_FLIPPED));
             }
-            if(e.type==SDL_MOUSEMOTION && !fullscreen) {
-                int hit=video.hit(ui,e.motion.x,e.motion.y);
-                if(hover!=hit) { hover=hit; dirty=true; }
+            if(e.type==SDL_MOUSEMOTION && !fullscreen) mouse(e.motion.x,e.motion.y,false);
+            if(e.type==SDL_MOUSEBUTTONUP && e.button.button==SDL_BUTTON_LEFT) {
+                ui.dial.end();
+                dirty=true;
             }
-            if(e.type==SDL_MOUSEBUTTONDOWN && e.button.button==SDL_BUTTON_LEFT) {
-                if(fullscreen) {
-                    if(e.button.clicks==2) action(full);
-                } else action(video.hit(ui,e.button.x,e.button.y));
+            if(e.type==SDL_MOUSEBUTTONDOWN) {
+                if(e.button.button==SDL_BUTTON_RIGHT) action(2);
+                else if(e.button.button==SDL_BUTTON_MIDDLE) action(8);
+                else if(e.button.button==SDL_BUTTON_LEFT) {
+                    if(!fullscreen) mouse(e.button.x,e.button.y,true);
+                    else if(e.button.clicks==2) action(full);
+                }
             }
         }
     }
@@ -297,10 +341,11 @@ void selfTest(Application& app) {
     auto& ui=app.ui;
     const Box whole{0,0,Canvas::W,Canvas::H};
     ui.view.save("cic-demo.png",whole);
-    check(ui.hit(573,190)==row0);
+    check(ui.hit(650,172)==row0);
+    check(ui.hit(672,665)==8 && ui.hit(728,665)==turnRing);
     check(pointer(ui,fit(1120,641,false),693,34)==save);
-    check(pointer(ui,fit(1120,641,false),170,526)==2);
-    check(pointer(ui,fit(1120,641,false),555,219)==row0+1);
+    check(pointer(ui,fit(1120,641,false),915,534)==2);
+    check(pointer(ui,fit(1120,641,false),555,184)==row0+1);
     check(pointer(ui,fit(0,0,false),0,0)==0);
     for(const auto b:{fit(1920,1080,false),fit(1030,900,false),fit(2100,716,false)}) {
         for(auto button:ui.buttons) {
@@ -311,8 +356,24 @@ void selfTest(Application& app) {
         check(pointer(ui,b,b.x,b.y-1)==0);
     }
     check(fit(1920,1080,true).h==720);
-    app.action(ui.hit(573,190+4*60));
-    check(d.page==Demo::vehicle && d.value(2)=="36 km/h");
+    app.action(ui.hit(650,472));
+    check(d.page==Demo::vehicle);
+    app.action(12);
+    check(d.page==Demo::profile && d.value(3)=="Unbekannt");
+    app.render();
+    ui.view.save("cic-profile.png",whole);
+    app.rotate(5);
+    app.action(8);
+    check(d.page==Demo::version);
+    app.render();
+    ui.view.save("cic-version.png",whole);
+    app.action(2);
+    check(d.page==Demo::profile && d.cursor==5);
+    app.action(11);
+    check(d.page==Demo::vehicle && d.cursor==0);
+    app.action(14);
+    app.action(8);
+    check(d.page==Demo::trip && d.value(2)=="36 km/h");
     app.render();
     ui.view.save("cic-vehicle.png",whole);
     app.action(7);
@@ -354,29 +415,57 @@ void selfTest(Application& app) {
     app.demo=Demo{};
     app.dirty=true;
     const auto id=SDL_GetWindowID(app.video.window);
-    auto click=[&](int x,int y) {
+    const auto area=app.video.viewport();
+    auto click=[&](int x,int y,Uint8 button=SDL_BUTTON_LEFT,Uint32 type=SDL_MOUSEBUTTONDOWN) {
         SDL_Event e{};
-        e.type=SDL_MOUSEBUTTONDOWN;
+        e.type=type;
         e.button.windowID=id;
-        e.button.button=SDL_BUTTON_LEFT;
-        e.button.x=x;
-        e.button.y=y;
+        e.button.button=button;
+        e.button.x=area.x+x*area.w/Canvas::W;
+        e.button.y=area.y+y*area.h/Canvas::H;
         check(SDL_PushEvent(&e)==1);
     };
-    click(547,321); // Navigation
+    click(650,322); // Navigation
     SDL_Event enter{};
     enter.type=SDL_KEYDOWN;
     enter.key.windowID=id;
     enter.key.keysym.sym=SDLK_RETURN; // Pause route
     check(SDL_PushEvent(&enter)==1);
-    click(170,526); // Back
-    click(555,219); // Radio
+    click(1100,640); // Back
+    click(650,222); // Radio
     SDL_Event quit{};
     quit.type=SDL_QUIT;
     check(SDL_PushEvent(&quit)==1);
     app.run();
     check(!d.driving && d.page==Demo::radio);
-    std::cout<<"SDL desktop, selection, local controls and synthetic display passed.\n";
+    click(420,640); // Menu, retaining the Radio selection
+    SDL_Event wheel{};
+    wheel.type=SDL_MOUSEWHEEL;
+    wheel.wheel.windowID=id;
+    wheel.wheel.y=-2;
+#if SDL_VERSION_ATLEAST(2, 0, 18)
+    // Populate both representations for the different SDL backends.
+    wheel.wheel.preciseY=-2.f;
+#endif
+    check(SDL_PushEvent(&wheel)==1);
+    click(672,609); // Three more clockwise detents to Vehicle information
+    SDL_Event drag{};
+    drag.type=SDL_MOUSEMOTION;
+    drag.motion.windowID=id;
+    drag.motion.x=area.x+712*area.w/Canvas::W;
+    drag.motion.y=area.y+625*area.h/Canvas::H;
+    check(SDL_PushEvent(&drag)==1);
+    click(712,625,SDL_BUTTON_LEFT,SDL_MOUSEBUTTONUP);
+    click(672,665); // Press
+    click(770,665); // Tilt right to Vehicle profile
+    check(SDL_PushEvent(&quit)==1);
+    app.run();
+    check(d.page==Demo::profile && !ui.dial.dragging);
+    click(672,665,SDL_BUTTON_RIGHT);
+    check(SDL_PushEvent(&quit)==1);
+    app.run();
+    check(d.page==Demo::vehicle && d.cursor==0);
+    std::cout<<"SDL desktop, F30 profile, keyboard, wheel, dial, tilt and back passed.\n";
 }
 
 // This mode uses only a deterministic fixture and the SDL dummy display.
@@ -417,7 +506,7 @@ void pipeTest(Application& app) {
     }
     const auto& s=app.current;
     check(splash && s.stage==Stage::live && s.frame && s.frame->sequence==0xf0010002);
-    check(app.ui.hit(70,620)==1 && app.ui.hit(1140,35)==cancel);
+    check(app.ui.hit(420,620)==1 && app.ui.hit(1140,35)==cancel);
     for(int y=0;y<height;++y) {
         const auto offset=((y+Canvas::display.y)*Canvas::W+Canvas::display.x)*3;
         for(int x=0;x<width*3;++x)

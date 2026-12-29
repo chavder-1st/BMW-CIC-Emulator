@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Added an independent, offline F30 330d (2012) CIC HIGH demo with a reference version, an unknown production month and a synthetic trip computer.
+- Added a draggable rotary controller, wheel and trackpad input, a bilingual menu with selection history and regression tests for desktop input and rendering.
+
 ## [0.3.1](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/tag/v0.3.1) · Desktop installers
 
 - Added Windows Setup with per-user shortcuts, a graphical executable and an uninstaller.
