@@ -1,0 +1,145 @@
+name: Publish Chavder CIC Desktop 0.3.2
+on:
+  push:
+    branches: [release/publish-0.3.2]
+permissions:
+  contents: write
+  actions: read
+concurrency: chavder-desktop-0-3-2
+jobs:
+  publish:
+    if: >-
+      github.repository == 'chavder-1st/BMW-CIC-Emulator' &&
+      github.event.repository.private == false &&
+      github.event.deleted == false &&
+      github.run_attempt == '1' &&
+      github.actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TARGET: efbd8096314c329cd8a4f950eac43cfdb36b1f8b
+      CI_RUN: '52653788767'
+      MAC_RUN: '52653788753'
+      TREE: a1e08cab3e8f055e3d44fcf63c09374f4f367bd4
+      TAG: v0.3.2
+    steps:
+      - name: Verify the tag, source tree and successful Desktop build
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          test "$(gh api "$api/git/ref/heads/main" --jq .object.sha)" = "$TARGET"
+          gh api "$api/commits/$TAG" > tag.json
+          jq -e --arg sha "$TARGET" --arg tree "$TREE" '.sha == $sha and .commit.tree.sha == $tree' tag.json
+          for run in "$CI_RUN" "$MAC_RUN"; do
+            if test "$run" = "$CI_RUN"; then workflow=desktop; else workflow=mac; fi
+            gh api "$api/actions/runs/$run" > run.json
+            jq -e --arg sha "$TARGET" --arg workflow ".github/workflows/$workflow.yml" --arg repo "$GITHUB_REPOSITORY" '
+              .head_repository.full_name == $repo and .event == "push" and .head_branch == "main" and
+              .head_sha == $sha and .path == $workflow and .status == "completed" and .conclusion == "success"' run.json
+            gh api "$api/actions/runs/$run/jobs" > "$run.json"
+          done
+          jq -e 'any(.jobs[]; .id == 162952656864 and .name == "CIC on ubuntu-24.04" and .conclusion == "success")' 52653788767.json
+          jq -e 'any(.jobs[]; .id == 162952654521 and .name == "CIC on macos-15" and .conclusion == "success")' 52653788767.json
+          jq -e 'any(.jobs[]; .id == 162952657775 and .name == "CIC on windows-2025" and .conclusion == "success")' 52653788767.json
+          jq -e 'any(.jobs[]; .id == 162945174103 and .name == "check" and .conclusion == "success")' 52653788753.json
+      - name: Extract only the six reviewed packages and verify both layers
+        run: |
+          set -euo pipefail
+          mkdir dist
+          pull_archive() {
+            local id="$1" digest="$2" file="$3"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$id.zip"
+            echo "$digest  $id.zip" | sha256sum -c -
+            test "$(unzip -Z1 "$id.zip")" = "$file"
+            unzip -p "$id.zip" "$file" > "dist/$file"
+          }
+          pull_archive 18201390196 9ded8756d806e8df19ef47c28311aba714c53a4ec5bc4f56cc10449764f14ff6 Chavder-CIC-Linux-X64.tar.gz
+          pull_archive 18200483774 56ba7776c9a14534b284bae6293752427bc74919a0d1680bebaa6377a98f39e0 Chavder-CIC-Linux-x86_64.AppImage
+          pull_archive 18201071297 f220d33c422645215f7a659157084ab123d56f414657550b57f5a1c2f91aad6d Chavder-CIC-Setup.exe
+          pull_archive 18200299816 6d9706f7c58f75ea0f2efba099447b039527a322a263252774d80fc29e820256 Chavder-CIC-Windows-X64.zip
+          pull_archive 18201079180 4755ae7c60944e13bc0bb8c20d0eb27c9a6e1bbdf87b09d5a29e3add8a4197f2 Chavder-CIC-macOS-ARM64.dmg
+          pull_archive 18202325343 8eae73b7aa57f8c5c1593688491ce2592d8d8b68ea9e9bd2d418bf583a5559a3 Chavder-CIC-macOS-ARM64.tar.gz
+          cd dist
+          cat > SHA256SUMS <<'HASHES'
+          ddd6058acf9d924d2fb60c585d64206187ddbdc45581a408a2c2eabdedf89391  Chavder-CIC-Linux-X64.tar.gz
+          4721310b24eacc6c1358890be9c9157f0d7ab2d0b0b8945edddb8ac2a42139bd  Chavder-CIC-Linux-x86_64.AppImage
+          435352fe5f2e1580f6cc8d49282956a9714599389c6b958233536e6daa03e5bd  Chavder-CIC-Setup.exe
+          35cdc121999cf3aa3a17fc9c380bebb9d4613a742abc54ed81d4daa30214a3b8  Chavder-CIC-Windows-X64.zip
+          3233eebdeb4019183f1da3442c0002df666204fcb0f4196503ef5940c031497c  Chavder-CIC-macOS-ARM64.dmg
+          0c27df426ff3df53b5b7fbb9e10a3feb95e86df7ae8c6f82de407a3571fbad8e  Chavder-CIC-macOS-ARM64.tar.gz
+          HASHES
+          sha256sum -c SHA256SUMS
+          sha256sum SHA256SUMS
+      - name: Upload to a draft, verify each asset and publish
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          title="Chavder CIC Desktop 0.3.2"
+          cat > notes.md <<'NOTES'
+          ## Chavder CIC Desktop 0.3.2
+
+          Choose one package below. The interactive demo needs no GitHub account, terminal commands or separate runtime installation.
+
+          | System | Download | How to start |
+          | --- | --- | --- |
+          | Windows 10 or 11 x64 | [Windows Setup](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/download/v0.3.2/Chavder-CIC-Setup.exe) | Run Setup and open Chavder CIC Desktop from Start or the desktop. |
+          | macOS 15+ on Apple silicon | [Mac disk image](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/download/v0.3.2/Chavder-CIC-macOS-ARM64.dmg) | Open the DMG, drag the app to Applications and open it there. |
+          | Ubuntu 22.04 or 24.04 Desktop x64 | [Linux AppImage](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/download/v0.3.2/Chavder-CIC-Linux-x86_64.AppImage) | Enable **Executable as Program** in file properties once, then double-click the AppImage. |
+
+          [Installation guide](https://github.com/chavder-1st/BMW-CIC-Emulator/blob/v0.3.2/docs/INSTALL.md) · [SHA-256 checksums](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/download/v0.3.2/SHA256SUMS) · [Controls](https://github.com/chavder-1st/BMW-CIC-Emulator/blob/v0.3.2/docs/DESKTOP.md)
+
+          The Windows installer is unsigned. The Mac app is ad hoc signed and has no Apple notarization. Your system may ask for confirmation or block the first launch. Keep security protections enabled.
+
+          ## What changed
+
+          - Fixed AppImage startup on Ubuntu 22.04 x64. The included libraries now require at most glibc 2.35.
+          - Verified automatic extraction without FUSE, window startup and saving a screenshot with Ctrl+S on Ubuntu 22.04 and 24.04.
+          - The optional Linux tar.gz still targets Ubuntu 24.04.
+
+          The app starts in a demo with synthetic data. No BMW firmware, Apple CarPlay or vehicle connection is included. The app checks for a public update notice on launch. Set `CHAVDER_CIC_OFFLINE=1` to skip this request.
+
+          ## Optional portable archives
+
+          For the separate [portable lab](https://github.com/chavder-1st/BMW-CIC-Emulator/blob/v0.3.2/docs/PORTABLE-LAB.md) or command-line use, see [additional requirements](https://github.com/chavder-1st/BMW-CIC-Emulator/blob/v0.3.2/docs/INSTALL.md#portable-archives).
+
+          [Windows ZIP](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/download/v0.3.2/Chavder-CIC-Windows-X64.zip) · [macOS tar.gz](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/download/v0.3.2/Chavder-CIC-macOS-ARM64.tar.gz) · [Linux tar.gz](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/download/v0.3.2/Chavder-CIC-Linux-X64.tar.gz)
+          NOTES
+          gh api "$api/releases?per_page=100" --jq '.[] | select(.tag_name == "v0.3.2")' > existing.json
+          if test -s existing.json; then
+            jq -e --arg title "$title" --arg sha "$TARGET" --arg body "$(cat notes.md)" '
+              .name == $title and .target_commitish == $sha and .draft and .body == $body
+              and .author.login == "github-actions[bot]"' existing.json
+            rid=$(jq -r '.id' existing.json)
+          else
+            rid=$(gh api -X POST "$api/releases" -f tag_name="$TAG" -f target_commitish="$TARGET" \
+              -f name="$title" -f body="$(cat notes.md)" -F draft=true -F prerelease=false --jq .id)
+          fi
+          [[ "$rid" =~ ^[0-9]+$ ]]
+          for file in dist/*; do
+            name=$(basename "$file")
+            gh api "$api/releases/$rid/assets" > assets.json
+            if ! jq -e --arg name "$name" 'any(.[]; .name == $name)' assets.json >/dev/null; then
+              curl --fail-with-body --silent --show-error \
+                -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/octet-stream" \
+                --data-binary "@$file" -o upload.json \
+                "https://uploads.github.com/$api/releases/$rid/assets?name=$name"
+              jq -e --arg name "$name" '.name == $name and .state == "uploaded"' upload.json
+            fi
+          done
+          gh api "$api/releases/$rid/assets" > assets.json
+          jq -e 'length == 7' assets.json
+          for file in dist/*; do
+            name=$(basename "$file")
+            aid=$(jq -er --arg name "$name" '.[] | select(.name == $name and .state == "uploaded") | .id' assets.json)
+            gh api "$api/releases/assets/$aid" -H 'Accept: application/octet-stream' > verified
+            cmp "$file" verified
+            echo "Verified $name"
+          done
+          test "$(gh api "$api/commits/$TAG" --jq .sha)" = "$TARGET"
+          test "$(gh api "$api/git/ref/heads/main" --jq .object.sha)" = "$TARGET"
+          for run in "$CI_RUN" "$MAC_RUN"; do
+            gh api "$api/actions/runs/$run" | jq -e --arg sha "$TARGET" '.head_sha == $sha and .conclusion == "success" and .status == "completed"'
+          done
+          gh api -X PATCH "$api/releases/$rid" -F draft=false -F prerelease=false -f make_latest=true \
+            --jq '{html_url,tag_name,draft,prerelease}'
