@@ -4,6 +4,7 @@ This repository targets CIC High only. Keep NBT and later head units in separate
 
 ## Desktop builds
 
+- The development build includes an [independent F30 330d (2012) test profile](docs/DESKTOP.md#f30-test-profile). Its reference labels and synthetic trip values describe the offline demo. The released 0.3.1 installers are unchanged.
 - Keep controller, frame validation and transport behavior shared between the CMake desktop and Mac clients.
 - Exercise synthetic inputs on Windows, Linux and macOS. Track real guest and hardware behavior separately.
 
@@ -15,8 +16,8 @@ This repository targets CIC High only. Keep NBT and later head units in separate
 
 ## Next validation
 
-1. Validate an authorized, already prepared CIC guest in IDEmu. Record the guest version and test conditions without personal data.
-2. Confirm first frame, German main menu, rotate, press, tilt, back and reconnect on that guest. Measure input latency and frame pacing.
+1. Verify the revision of an authorized, already prepared CIC guest independently. Keep private captures, images and logs outside this repository.
+2. Repeat first-frame, German menu, rotation, press, tilt, back and timing checks through a local IDEmu service. Confirm disconnect and reattachment to the same running guest. Reopening a direct lab frame reader only tests that reader.
 3. Compare behavior across documented revisions. Record unsupported hardware separately from host bugs.
 4. Evaluate independent CIC board improvements only after these tests are repeatable.
 

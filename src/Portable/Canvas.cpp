@@ -81,6 +81,17 @@ void Canvas::line(int x,int y,int x2,int y2,int color) {
     for(int i=0;i<=steps;i++) pixel(x+(x2-x)*i/steps,y+(y2-y)*i/steps,color);
 }
 
+void Canvas::stroke(double x,double y,double x2,double y2,int color,double thickness) {
+    const double dx=x2-x,dy=y2-y,r=(thickness+1)*.5;
+    const double length2=std::max(1e-8,dx*dx+dy*dy);
+    for(int py=static_cast<int>(std::min(y,y2)-r);py<=std::max(y,y2)+r;++py)
+        for(int px=static_cast<int>(std::min(x,x2)-r);px<=std::max(x,x2)+r;++px) {
+            double t=std::clamp(((px-x)*dx+(py-y)*dy)/length2,0.,1.);
+            double coverage=r-std::hypot(px-x-t*dx,py-y-t*dy);
+            if(coverage>0) pixel(px,py,color,static_cast<int>(255*std::min(1.,coverage)));
+        }
+}
+
 void Canvas::text(std::string_view s,Box b,int size,int color,bool heavy,Align align) {
     auto face=heavy && fonts->bold ? fonts->bold : fonts->regular;
     if(FT_Set_Pixel_Sizes(face,0,size)) return;

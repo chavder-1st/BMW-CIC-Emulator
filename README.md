@@ -20,7 +20,11 @@ For an original CIC High display on Windows or Linux, use the [portable lab](doc
 
 [Security and private reporting](SECURITY.md) · [Startup update notices](docs/UPDATES.md) · [Mac lab](docs/LAB.md)
 
-![Desktop running the offline demo with synthetic data](docs/desktop-demo.png)
+## F30 desktop preview on the development branch
+
+The [source build](docs/DESKTOP.md#build-from-source) starts in an independent F30 330d (2012) CIC HIGH simulation. The published 0.3.1 downloads above still contain the earlier demo. Open **Vehicle information → Vehicle profile** for the [profile and reference version](docs/DESKTOP.md#f30-test-profile). Drag the dial rim or scroll to select a row, then click **OK**. The graphics and trip data are synthetic.
+
+![Development build showing the German offline menu with Navigation selected](docs/desktop-demo.png)
 
 ## Native macOS host
 

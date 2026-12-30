@@ -22,7 +22,7 @@ add_library(cic_core STATIC src/CIC/Updates.cpp src/CIC/Client.cpp src/CIC/Loopb
     src/Portable/Json.cpp src/Portable/Session.cpp)
 target_include_directories(cic_core PUBLIC src/CIC src/Portable)
 target_link_libraries(cic_core PUBLIC Threads::Threads PRIVATE CURL::libcurl json-c::json-c)
-add_executable(chavder-cic src/Portable/Main.cpp src/Portable/Canvas.cpp src/Portable/Pipe.cpp)
+add_executable(chavder-cic src/Portable/Main.cpp src/Portable/Canvas.cpp src/Portable/Panel.cpp src/Portable/Pipe.cpp)
 if(MSVC)
     # Keep the existing main(argc, argv) and the lab's redirected pipes without
     # opening a console window when launched from the desktop.
@@ -69,6 +69,9 @@ if(BUILD_TESTING)
     add_executable(lab-services-tests tests/CIC/LabServicesTests.cpp)
     target_include_directories(lab-services-tests PRIVATE src/CIC)
     add_test(NAME services COMMAND lab-services-tests)
+    add_executable(demo-tests tests/Portable/DemoTests.cpp)
+    target_include_directories(demo-tests PRIVATE src/CIC src/Portable)
+    add_test(NAME f30-demo COMMAND demo-tests)
     add_test(NAME desktop COMMAND chavder-cic --self-test)
     add_test(NAME lab-pipe COMMAND Python3::Interpreter
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/Portable/pipe_fixture.py" $<TARGET_FILE:chavder-cic>)
