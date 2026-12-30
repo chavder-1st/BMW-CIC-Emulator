@@ -1,4 +1,4 @@
-# Install Chavder CIC Desktop 0.3.1
+# Install Chavder CIC Desktop 0.3.2
 
 Choose one download. The interactive demo runs without separate runtime packages, Homebrew, Python, Docker, firmware or a vehicle. No GitHub account is required.
 
@@ -6,9 +6,9 @@ Choose one download. The interactive demo runs without separate runtime packages
 
 | System | Download |
 | --- | --- |
-| [Windows 10 or 11 x64](#windows) | [Chavder-CIC-Setup.exe](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/download/v0.3.1/Chavder-CIC-Setup.exe) |
-| [macOS 15 or later on Apple silicon](#macos) | [Chavder-CIC-macOS-ARM64.dmg](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/download/v0.3.1/Chavder-CIC-macOS-ARM64.dmg) |
-| [Ubuntu 24.04 Desktop x64](#linux) | [Chavder-CIC-Linux-x86_64.AppImage](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/download/v0.3.1/Chavder-CIC-Linux-x86_64.AppImage) |
+| [Windows 10 or 11 x64](#windows) | [Chavder-CIC-Setup.exe](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/download/v0.3.2/Chavder-CIC-Setup.exe) |
+| [macOS 15 or later on Apple silicon](#macos) | [Chavder-CIC-macOS-ARM64.dmg](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/download/v0.3.2/Chavder-CIC-macOS-ARM64.dmg) |
+| [Ubuntu 22.04 or 24.04 Desktop x64](#linux) | [Chavder-CIC-Linux-x86_64.AppImage](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/download/v0.3.2/Chavder-CIC-Linux-x86_64.AppImage) |
 
 The Windows installer is unsigned. The Mac app uses an ad hoc signature and has no Apple notarization. Your operating system may ask for confirmation or block the first launch. Keep security protections enabled. Only open a download you trust. See [Apple's app safety guidance](https://support.apple.com/en-us/102445).
 
@@ -44,7 +44,7 @@ The optional [portable lab](PORTABLE-LAB.md) is a separate workflow. It requires
 
 ## Check the download
 
-Compare the SHA-256 hash of your download with [SHA256SUMS](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/download/v0.3.1/SHA256SUMS) from the [release page](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/tag/v0.3.1). Run the matching command in your download folder. If the hashes differ, stop and download the file again.
+Compare the SHA-256 hash of your download with [SHA256SUMS](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/download/v0.3.2/SHA256SUMS) from the [release page](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/tag/v0.3.2). Run the matching command in your download folder. If the hashes differ, stop and download the file again.
 
 | System | Command |
 | --- | --- |
@@ -56,8 +56,8 @@ Compare the SHA-256 hash of your download with [SHA256SUMS](https://github.com/c
 
 For the optional lab or a command-line installation, extract one of these archives into a new folder. Keep the launcher and its support files together.
 
-- [Windows ZIP](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/download/v0.3.1/Chavder-CIC-Windows-X64.zip) — open `chavder-cic.exe` next to the DLLs. The portable ZIP may need the [Visual C++ v14 x64 runtime](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170).
-- [macOS tar.gz](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/download/v0.3.1/Chavder-CIC-macOS-ARM64.tar.gz) — use Homebrew under `/opt/homebrew` to run `brew install sdl2-compat freetype json-c libpng`. Run `./chavder-cic` in the extracted folder.
-- [Linux tar.gz](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/download/v0.3.1/Chavder-CIC-Linux-X64.tar.gz) — on Ubuntu 24.04, run `sudo apt install libsdl2-2.0-0 libcurl4t64 libjson-c5 libfreetype6 libpng16-16t64 fonts-dejavu-core` and start `./chavder-cic` in the extracted folder.
+- [Windows ZIP](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/download/v0.3.2/Chavder-CIC-Windows-X64.zip) — open `chavder-cic.exe` next to the DLLs. The portable ZIP may need the [Visual C++ v14 x64 runtime](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170).
+- [macOS tar.gz](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/download/v0.3.2/Chavder-CIC-macOS-ARM64.tar.gz) — use Homebrew under `/opt/homebrew` to run `brew install sdl2-compat freetype json-c libpng`. Run `./chavder-cic` in the extracted folder.
+- [Linux tar.gz](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/download/v0.3.2/Chavder-CIC-Linux-X64.tar.gz) — on Ubuntu 24.04, run `sudo apt install libsdl2-2.0-0 libcurl4t64 libjson-c5 libfreetype6 libpng16-16t64 fonts-dejavu-core` and start `./chavder-cic` in the extracted folder.
 
 This software is based in part on the work of the [FreeType Team](https://freetype.org/).
