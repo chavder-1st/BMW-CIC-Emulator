@@ -2,17 +2,17 @@
 
 [![Desktop](https://github.com/chavder-1st/BMW-CIC-Emulator/actions/workflows/desktop.yml/badge.svg)](https://github.com/chavder-1st/BMW-CIC-Emulator/actions/workflows/desktop.yml)
 
-## Download Chavder CIC Desktop 0.3.1
+## Download Chavder CIC Desktop
 
 | System | Direct download |
 | --- | --- |
-| Windows x64 | [Windows Setup (.exe)](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/download/v0.3.1/Chavder-CIC-Setup.exe) |
-| macOS 15 or later · Apple silicon | [macOS disk image (.dmg)](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/download/v0.3.1/Chavder-CIC-macOS-ARM64.dmg) |
-| Ubuntu 24.04 x64 | [Linux AppImage](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/download/v0.3.1/Chavder-CIC-Linux-x86_64.AppImage) |
+| Windows x64 | [Windows Setup (.exe)](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/latest/download/Chavder-CIC-Setup.exe) |
+| macOS 15 or later · Apple silicon | [macOS disk image (.dmg)](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/latest/download/Chavder-CIC-macOS-ARM64.dmg) |
+| Ubuntu 22.04 or 24.04 x64 (22.04 requires 0.3.2 or later) | [Linux AppImage](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/latest/download/Chavder-CIC-Linux-x86_64.AppImage) |
 
 No sign-in or separate runtime installation is needed for the demo. Run Setup on Windows, drag the Mac app to Applications, or mark the Linux AppImage as executable and open it.
 
-[Installation guide](docs/INSTALL.md) · [SHA-256 checksums](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/download/v0.3.1/SHA256SUMS) · [Release notes](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/tag/v0.3.1)
+[Installation guide](docs/INSTALL.md) · [SHA-256 checksums](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/latest/download/SHA256SUMS) · [Release notes](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/latest)
 
 The interactive demo runs without BMW firmware. See the [desktop guide](docs/DESKTOP.md) for iDrive controls, full screen, PNG export, local IDEmu connections and building from source.
 

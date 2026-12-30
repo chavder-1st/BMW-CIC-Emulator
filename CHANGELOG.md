@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.2](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/tag/v0.3.2) · Linux AppImage compatibility
+
+- Fixed startup on Ubuntu 22.04 x64 by building the AppImage with libraries compatible with glibc 2.35.
+- Added checks for required library versions, offline startup without FUSE, window display and keyboard capture on Ubuntu 22.04 and 24.04.
+- The separate Linux tar.gz still targets Ubuntu 24.04.
+
 ## [0.3.1](https://github.com/chavder-1st/BMW-CIC-Emulator/releases/tag/v0.3.1) · Desktop installers
 
 - Added Windows Setup with per-user shortcuts, a graphical executable and an uninstaller.

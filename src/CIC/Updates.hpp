@@ -6,7 +6,7 @@
 
 namespace cic::updates {
 
-inline constexpr std::string_view currentVersion = "0.3.1";
+inline constexpr std::string_view currentVersion = "0.3.2";
 
 struct Notice {
     std::string version;

@@ -116,7 +116,7 @@ def main():
     info = dict(CFBundleName="Chavder CIC Desktop", CFBundleExecutable="chavder-cic",
                 CFBundleIdentifier="studio.chavder.cic.desktop", CFBundleIconFile="CIC.icns",
                 CFBundlePackageType="APPL", CFBundleShortVersionString=version.group(1),
-                CFBundleVersion="5", LSMinimumSystemVersion=minimum,
+                CFBundleVersion="6", LSMinimumSystemVersion=minimum,
                 NSHighResolutionCapable=True, NSPrincipalClass="NSApplication")
     (contents / "Info.plist").write_bytes(plistlib.dumps(info))
 
